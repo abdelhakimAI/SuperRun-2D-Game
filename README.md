@@ -155,7 +155,7 @@ Install the compiler, CMake, Git and SFML build dependencies:
 ```bash
 sudo apt update
 sudo apt install -y build-essential git cmake libxrandr-dev libxcursor-dev \
-  libxi-dev libudev-dev libfreetype-dev libflac-dev libvorbis-dev libopenal-dev \
+  libxi-dev libudev-dev libfreetype-dev libflac-dev libvorbis-dev libopenal-dev libharfbuzz-dev \
   libgl1-mesa-dev libegl1-mesa-dev
 ```
 
