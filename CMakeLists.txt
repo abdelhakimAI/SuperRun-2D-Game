@@ -5,6 +5,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 # Pin SFML to one version so all four team members use the same API.
+# SuperRun is offline; disable the unused Network module and its TLS dependencies.
+set(SFML_BUILD_NETWORK OFF CACHE BOOL "Disable unused SFML Network module" FORCE)
 include(FetchContent)
 FetchContent_Declare(SFML
     GIT_REPOSITORY https://github.com/SFML/SFML.git
