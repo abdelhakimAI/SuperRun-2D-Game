@@ -79,7 +79,7 @@ cmake --build build --parallel
 
 ## Current starter build status
 
-The repository starter contains a minimal SFML window smoke test. It verifies the initial toolchain and dependency setup; it is not the playable SuperRun game. As the four modules are implemented, their `.cpp` files must be added to the `SUPERRUN_SOURCES` list in `CMakeLists.txt`. When `AudioManager` is integrated, link `SFML::Audio` as well as `SFML::Graphics`.
+The Member 4 application loop, state flow, UI screens, optional audio manager and RunData tests are registered in CMake. Player movement, entities/collisions and level/world simulation remain the responsibility of Members 1-3; add their implementation files to `SUPERRUN_SOURCES` when their interfaces are ready. The executable is not yet the completed playable game. The Member 4 CMake target links both `SFML::Graphics` and `SFML::Audio`. Audio remains optional at runtime and loads only sound files supplied in `assets/audio/`.
 
 ## Team environment rule
 

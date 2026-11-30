@@ -3,8 +3,8 @@ project(SuperRun LANGUAGES CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+
 # Pin SFML to one version so all four team members use the same API.
-# CMake downloads this exact version on the first configure.
 include(FetchContent)
 FetchContent_Declare(SFML
     GIT_REPOSITORY https://github.com/SFML/SFML.git
@@ -15,16 +15,16 @@ FetchContent_Declare(SFML
 )
 FetchContent_MakeAvailable(SFML)
 
-# Add each module's .cpp files here as the team implements and merges them.
 set(SUPERRUN_SOURCES
     src/main.cpp
+    src/core/Game.cpp
+    src/ui/UIManager.cpp
+    src/audio/AudioManager.cpp
 )
 
 add_executable(SuperRun ${SUPERRUN_SOURCES})
 target_compile_features(SuperRun PRIVATE cxx_std_17)
-target_link_libraries(SuperRun PRIVATE SFML::Graphics)
-
-# When Member 4 integrates AudioManager, add SFML::Audio to the link list.
+target_link_libraries(SuperRun PRIVATE SFML::Graphics SFML::Audio)
 
 if(MSVC)
     target_compile_options(SuperRun PRIVATE /W4)
@@ -33,3 +33,19 @@ else()
 endif()
 
 set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT SuperRun)
+set_property(TARGET SuperRun PROPERTY VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(SuperRunRunDataTests tests/RunDataTests.cpp)
+    target_include_directories(SuperRunRunDataTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_compile_features(SuperRunRunDataTests PRIVATE cxx_std_17)
+
+    if(MSVC)
+        target_compile_options(SuperRunRunDataTests PRIVATE /W4)
+    else()
+        target_compile_options(SuperRunRunDataTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+
+    add_test(NAME RunDataTests COMMAND SuperRunRunDataTests)
+endif()

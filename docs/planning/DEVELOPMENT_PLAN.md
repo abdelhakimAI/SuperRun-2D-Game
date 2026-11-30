@@ -73,6 +73,8 @@ The detailed original handoff is available in [SuperRun_4_Member_Development_Pla
 
 **Must test:** all screen transitions; fresh-run reset; lives/score/coin persistence; pause/resume; level progression; victory/game over; clean build and launch.
 
+**Member 4 foundation status:** the window loop, `GameState`, `RunData`, `GameConfig`, `InputState`, UI screens, optional audio effect manager and CTest target are implemented. `Game::collectCoin`, `notifyPlayerDamaged` and `notifyLevelCompleted` are the event hooks for the other modules. The update loop remains the integration seam until the Member 1-3 placeholders expose their agreed interfaces; Member 4 does not reimplement player physics, entities, collisions or level scrolling.
+
 **Does not own:** a second Player, Level, CollisionManager, or separate score/lives copies inside UI screens.
 
 ## Shared architecture contract
