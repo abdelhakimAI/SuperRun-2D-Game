@@ -1,5 +1,18 @@
 #pragma once
 
-// TODO (Member 2): Declare CollisionEvent values: CoinCollected, EnemyStomped, PlayerDamaged and ExitReached.
-// See docs/architecture/CLASS_DIAGRAM.md and docs/planning/DEVELOPMENT_PLAN.md.
-// This is a placeholder only; add declarations after coordinating shared interfaces.
+#include <string>
+
+enum class CollisionEventType
+{
+    CoinCollected,
+    EnemyStomped,
+    PlayerDamaged,
+    ExitReached
+};
+
+struct CollisionEvent
+{
+    CollisionEventType type{CollisionEventType::PlayerDamaged};
+    std::string objectId;
+    int points{0};
+};

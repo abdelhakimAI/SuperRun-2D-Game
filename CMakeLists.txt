@@ -24,6 +24,14 @@ set(SUPERRUN_SOURCES
     src/audio/AudioManager.cpp
     src/player/Player.cpp
     src/player/RunSpeedController.cpp
+    src/entities/GameObject.cpp
+    src/entities/Platform.cpp
+    src/entities/Enemy.cpp
+    src/entities/Coin.cpp
+    src/entities/Hazard.cpp
+    src/entities/LowObstacle.cpp
+    src/entities/Exit.cpp
+    src/systems/CollisionManager.cpp
 )
 
 add_executable(SuperRun ${SUPERRUN_SOURCES})
@@ -69,4 +77,28 @@ if(BUILD_TESTING)
     endif()
 
     add_test(NAME PlayerTests COMMAND SuperRunPlayerTests)
+
+    add_executable(SuperRunCollisionTests
+        tests/CollisionTests.cpp
+        src/player/Player.cpp
+        src/entities/GameObject.cpp
+        src/entities/Platform.cpp
+        src/entities/Enemy.cpp
+        src/entities/Coin.cpp
+        src/entities/Hazard.cpp
+        src/entities/LowObstacle.cpp
+        src/entities/Exit.cpp
+        src/systems/CollisionManager.cpp
+    )
+    target_include_directories(SuperRunCollisionTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_compile_features(SuperRunCollisionTests PRIVATE cxx_std_17)
+    target_link_libraries(SuperRunCollisionTests PRIVATE SFML::Graphics)
+
+    if(MSVC)
+        target_compile_options(SuperRunCollisionTests PRIVATE /W4)
+    else()
+        target_compile_options(SuperRunCollisionTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+
+    add_test(NAME CollisionTests COMMAND SuperRunCollisionTests)
 endif()

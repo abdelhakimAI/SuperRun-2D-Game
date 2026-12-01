@@ -1,5 +1,11 @@
 #pragma once
 
-// TODO (Member 2): Declare spikes/damaging environment hazard.
-// See docs/architecture/CLASS_DIAGRAM.md and docs/planning/DEVELOPMENT_PLAN.md.
-// This is a placeholder only; add declarations after coordinating shared interfaces.
+#include "GameObject.h"
+
+class Hazard : public GameObject
+{
+public:
+    Hazard(std::string id, sf::FloatRect bounds);
+
+    void draw(sf::RenderTarget& target, float scrollOffset) const override;
+};
