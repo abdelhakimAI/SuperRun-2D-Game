@@ -10,7 +10,7 @@
 
 All four member modules are implemented, integrated and merged into `main`. The refreshed integrated PR passed the GitHub Actions matrix on Ubuntu, Windows and macOS. Each platform configured CMake, built the executable and ran all five CTest targets successfully.
 
-**Remaining evaluation step:** launch the game on a desktop and complete a manual play-through. CI does not evaluate keyboard feel, readability, timing or level difficulty.
+**Remaining evaluation step:** launch the game on a desktop and complete the [manual play-through checklist (#10)](https://github.com/abdelhakimAI/SuperRun-2D-Game/issues/10). CI does not evaluate keyboard feel, readability, timing or level difficulty.
 
 ## Member task board
 
@@ -67,4 +67,4 @@ Controls:
 
 ## GitHub task tracking
 
-Member 1-4 tasks are closed as completed after their PRs were merged. This status page is the consolidated Project section for the repository. The GitHub Projects (v2) board itself is not exposed by the connected repository operations, so its columns were not directly edited; the corresponding Issues and this tracked project page reflect the completed task states.
+Member 1-4 implementation tasks are closed as completed after their PRs were merged. The manual play-through acceptance Issue [#10](https://github.com/abdelhakimAI/SuperRun-2D-Game/issues/10) remains open for the team to run and report. This status page is the consolidated Project section for the repository. The GitHub Projects (v2) board itself is not exposed by the connected repository operations, so its columns were not directly edited; the corresponding Issues and this tracked project page reflect the completed task states.
