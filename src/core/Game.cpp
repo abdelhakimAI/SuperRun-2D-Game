@@ -1,16 +1,21 @@
 #include "Game.h"
 
 #include <cmath>
+#include <utility>
+#include <vector>
 
 Game::Game(GameConfig config)
-    : config_(config)
+    : config_(std::move(config)),
+      player_({220.0F, 558.0F}),
+      speedController_(config_)
 {
-    // Sound files are optional. The manager loads only files that are present.
     audioManager_.loadDefaultEffects();
 }
 
 void Game::handleInput(const InputState& input)
 {
+    frameInput_ = input;
+
     switch (state_)
     {
         case GameState::Welcome:
@@ -61,19 +66,73 @@ void Game::handleInput(const InputState& input)
 
 void Game::update(float deltaSeconds)
 {
-    if (!std::isfinite(deltaSeconds) || deltaSeconds <= 0.0F)
+    if (state_ != GameState::Playing ||
+        !std::isfinite(deltaSeconds) || deltaSeconds <= 0.0F)
+    {
+        frameInput_ = {};
         return;
+    }
 
-    if (state_ != GameState::Playing)
-        return;
+    speedController_.update(deltaSeconds);
+    levelManager_.update(deltaSeconds, speedController_.getCurrentSpeed());
 
-    // Integration point: update Player, LevelManager and CollisionManager here
-    // once Members 1-3 provide their agreed, implemented interfaces. This class
-    // deliberately does not duplicate movement, scrolling or collision logic.
+    const bool wasSliding = player_.isSliding();
+    if (player_.update(deltaSeconds, frameInput_, config_))
+        audioManager_.play(SoundEffect::Jump);
+    if (!wasSliding && player_.isSliding())
+        audioManager_.play(SoundEffect::Slide);
+
+    auto& level = levelManager_.getCurrentLevel();
+    const std::vector<CollisionEvent> events = collisionManager_.checkPlayerCollisions(
+        player_,
+        level.getObjects(),
+        level.getScrollOffset(),
+        level.getLevelBottom()
+    );
+
+    bool playerDamaged = false;
+    bool levelExitReached = false;
+
+    for (const auto& event : events)
+    {
+        switch (event.type)
+        {
+            case CollisionEventType::CoinCollected:
+                if (runData_.collectCoin(event.objectId))
+                    audioManager_.play(SoundEffect::Coin);
+                break;
+
+            case CollisionEventType::EnemyStomped:
+                audioManager_.play(SoundEffect::Stomp);
+                break;
+
+            case CollisionEventType::PlayerDamaged:
+                playerDamaged = true;
+                break;
+
+            case CollisionEventType::ExitReached:
+                levelExitReached = true;
+                break;
+        }
+    }
+
+    // Damage has priority over an exit if two objects overlap in the same frame.
+    if (playerDamaged)
+        notifyPlayerDamaged();
+    else if (levelExitReached)
+        notifyLevelCompleted();
+
+    frameInput_ = {};
 }
 
 void Game::draw(sf::RenderTarget& target) const
 {
+    if (state_ == GameState::Playing || state_ == GameState::Paused)
+    {
+        levelManager_.draw(target);
+        player_.draw(target);
+    }
+
     uiManager_.draw(target, runData_, state_);
 }
 
@@ -104,10 +163,15 @@ void Game::notifyPlayerDamaged()
     audioManager_.play(SoundEffect::Hurt);
 
     if (runData_.isGameOver())
+    {
         state_ = GameState::GameOver;
+        return;
+    }
 
-    // When a life remains, the Player/Level owners perform current-level
-    // respawn, enemy/scroll reset and the documented protection period.
+    // Keep run-wide score/coin IDs, but reset this level's scroll and enemies.
+    levelManager_.resetCurrentLevel(runData_.collectedCoinIds);
+    player_.respawn(levelManager_.getCurrentLevel().getSpawnPoint(), config_);
+    speedController_.resetForLevel(config_);
 }
 
 void Game::notifyLevelCompleted()
@@ -122,12 +186,24 @@ void Game::notifyLevelCompleted()
 void Game::startNewRun()
 {
     runData_.resetRun();
+    levelManager_.loadLevel(runData_.currentLevel, runData_.collectedCoinIds);
+    player_.resetForLevel(levelManager_.getCurrentLevel().getSpawnPoint(), config_);
+    speedController_.resetForLevel(config_);
     state_ = GameState::Playing;
 }
 
 void Game::continueToNextLevel()
 {
-    state_ = runData_.loadNextLevel() ? GameState::Playing : GameState::Victory;
+    if (!runData_.loadNextLevel())
+    {
+        state_ = GameState::Victory;
+        return;
+    }
+
+    levelManager_.loadLevel(runData_.currentLevel, runData_.collectedCoinIds);
+    player_.resetForLevel(levelManager_.getCurrentLevel().getSpawnPoint(), config_);
+    speedController_.resetForLevel(config_);
+    state_ = GameState::Playing;
 }
 
 void Game::returnToWelcome()

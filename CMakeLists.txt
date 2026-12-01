@@ -17,8 +17,7 @@ FetchContent_Declare(SFML
 )
 FetchContent_MakeAvailable(SFML)
 
-set(SUPERRUN_SOURCES
-    src/main.cpp
+set(SUPERRUN_MODULE_SOURCES
     src/core/Game.cpp
     src/ui/UIManager.cpp
     src/audio/AudioManager.cpp
@@ -32,9 +31,13 @@ set(SUPERRUN_SOURCES
     src/entities/LowObstacle.cpp
     src/entities/Exit.cpp
     src/systems/CollisionManager.cpp
+    src/world/Background.cpp
+    src/world/Level.cpp
+    src/world/LevelData.cpp
+    src/world/LevelManager.cpp
 )
 
-add_executable(SuperRun ${SUPERRUN_SOURCES})
+add_executable(SuperRun src/main.cpp ${SUPERRUN_MODULE_SOURCES})
 target_compile_features(SuperRun PRIVATE cxx_std_17)
 target_link_libraries(SuperRun PRIVATE SFML::Graphics SFML::Audio)
 
@@ -52,13 +55,11 @@ if(BUILD_TESTING)
     add_executable(SuperRunRunDataTests tests/RunDataTests.cpp)
     target_include_directories(SuperRunRunDataTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_compile_features(SuperRunRunDataTests PRIVATE cxx_std_17)
-
     if(MSVC)
         target_compile_options(SuperRunRunDataTests PRIVATE /W4)
     else()
         target_compile_options(SuperRunRunDataTests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
-
     add_test(NAME RunDataTests COMMAND SuperRunRunDataTests)
 
     add_executable(SuperRunPlayerTests
@@ -69,13 +70,11 @@ if(BUILD_TESTING)
     target_include_directories(SuperRunPlayerTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_compile_features(SuperRunPlayerTests PRIVATE cxx_std_17)
     target_link_libraries(SuperRunPlayerTests PRIVATE SFML::Graphics)
-
     if(MSVC)
         target_compile_options(SuperRunPlayerTests PRIVATE /W4)
     else()
         target_compile_options(SuperRunPlayerTests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
-
     add_test(NAME PlayerTests COMMAND SuperRunPlayerTests)
 
     add_executable(SuperRunCollisionTests
@@ -93,12 +92,48 @@ if(BUILD_TESTING)
     target_include_directories(SuperRunCollisionTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_compile_features(SuperRunCollisionTests PRIVATE cxx_std_17)
     target_link_libraries(SuperRunCollisionTests PRIVATE SFML::Graphics)
-
     if(MSVC)
         target_compile_options(SuperRunCollisionTests PRIVATE /W4)
     else()
         target_compile_options(SuperRunCollisionTests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
-
     add_test(NAME CollisionTests COMMAND SuperRunCollisionTests)
+
+    add_executable(SuperRunLevelTests
+        tests/LevelTests.cpp
+        src/world/Background.cpp
+        src/world/Level.cpp
+        src/world/LevelData.cpp
+        src/world/LevelManager.cpp
+        src/entities/GameObject.cpp
+        src/entities/Platform.cpp
+        src/entities/Enemy.cpp
+        src/entities/Coin.cpp
+        src/entities/Hazard.cpp
+        src/entities/LowObstacle.cpp
+        src/entities/Exit.cpp
+    )
+    target_include_directories(SuperRunLevelTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_compile_features(SuperRunLevelTests PRIVATE cxx_std_17)
+    target_link_libraries(SuperRunLevelTests PRIVATE SFML::Graphics)
+    if(MSVC)
+        target_compile_options(SuperRunLevelTests PRIVATE /W4)
+    else()
+        target_compile_options(SuperRunLevelTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME LevelTests COMMAND SuperRunLevelTests)
+
+    add_executable(SuperRunGameFlowTests
+        tests/GameFlowTests.cpp
+        ${SUPERRUN_MODULE_SOURCES}
+    )
+    target_include_directories(SuperRunGameFlowTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_compile_features(SuperRunGameFlowTests PRIVATE cxx_std_17)
+    target_link_libraries(SuperRunGameFlowTests PRIVATE SFML::Graphics SFML::Audio)
+    if(MSVC)
+        target_compile_options(SuperRunGameFlowTests PRIVATE /W4)
+    else()
+        target_compile_options(SuperRunGameFlowTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME GameFlowTests COMMAND SuperRunGameFlowTests)
 endif()
