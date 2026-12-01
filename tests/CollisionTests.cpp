@@ -1,5 +1,6 @@
 #include "entities/Coin.h"
 #include "entities/Enemy.h"
+#include "entities/Exit.h"
 #include "entities/Hazard.h"
 #include "entities/LowObstacle.h"
 #include "entities/Platform.h"
@@ -136,6 +137,20 @@ int main()
             sf::FloatRect({520.0F, 540.0F}, {22.0F, 22.0F})));
         const auto events = collisions.checkPlayerCollisions(player, objects, 300.0F, 800.0F);
         assert(contains(events, CollisionEventType::CoinCollected));
+    }
+
+    // Reaching a level exit emits one progression event and disables the trigger.
+    {
+        Player player({220.0F, 558.0F});
+        std::vector<std::unique_ptr<GameObject>> objects;
+        auto exit = std::make_unique<Exit>(
+            "L1_EXIT", sf::FloatRect({220.0F, 550.0F}, {64.0F, 70.0F}));
+        Exit* exitPointer = exit.get();
+        objects.push_back(std::move(exit));
+
+        const auto events = collisions.checkPlayerCollisions(player, objects, 0.0F, 800.0F);
+        assert(contains(events, CollisionEventType::ExitReached));
+        assert(!exitPointer->isActive());
     }
 
     // Falling below the finite level boundary emits one damage event.
