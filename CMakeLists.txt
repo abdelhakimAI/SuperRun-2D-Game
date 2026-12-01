@@ -22,6 +22,8 @@ set(SUPERRUN_SOURCES
     src/core/Game.cpp
     src/ui/UIManager.cpp
     src/audio/AudioManager.cpp
+    src/player/Player.cpp
+    src/player/RunSpeedController.cpp
 )
 
 add_executable(SuperRun ${SUPERRUN_SOURCES})
@@ -50,4 +52,21 @@ if(BUILD_TESTING)
     endif()
 
     add_test(NAME RunDataTests COMMAND SuperRunRunDataTests)
+
+    add_executable(SuperRunPlayerTests
+        tests/PlayerTests.cpp
+        src/player/Player.cpp
+        src/player/RunSpeedController.cpp
+    )
+    target_include_directories(SuperRunPlayerTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_compile_features(SuperRunPlayerTests PRIVATE cxx_std_17)
+    target_link_libraries(SuperRunPlayerTests PRIVATE SFML::Graphics)
+
+    if(MSVC)
+        target_compile_options(SuperRunPlayerTests PRIVATE /W4)
+    else()
+        target_compile_options(SuperRunPlayerTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+
+    add_test(NAME PlayerTests COMMAND SuperRunPlayerTests)
 endif()
