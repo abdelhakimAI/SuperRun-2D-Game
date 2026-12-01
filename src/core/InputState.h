@@ -1,5 +1,14 @@
 #pragma once
 
-// TODO (Member 4): Declare per-frame jump, slide, pause and menu input data.
-// See docs/architecture/CLASS_DIAGRAM.md and docs/planning/DEVELOPMENT_PLAN.md.
-// This is a placeholder only; add declarations after coordinating shared interfaces.
+// Edge-triggered input collected once per window frame by main.cpp.
+// Player movement consumes jumpPressed/slidePressed; Game consumes state actions.
+struct InputState
+{
+    bool jumpPressed{false};
+    bool slidePressed{false};
+    bool pausePressed{false};
+    bool confirmPressed{false};
+    bool cancelPressed{false};
+    bool restartPressed{false};
+    bool menuPressed{false};
+};

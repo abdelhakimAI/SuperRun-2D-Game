@@ -4,7 +4,7 @@
 
 SuperRun is a four-member university team project. The player runs forward automatically through three finite, themed levels inspired by famous places around the world. The player controls jump and slide timing to collect coins, avoid hazards, and defeat enemies by stomping them from above.
 
-> **Project status:** Repository starter / development baseline. The approved game concept and team handoff documents are included. The initial SFML window shell is provided; the gameplay systems are to be implemented by the assigned team members. This repository is not yet the completed playable game.
+> **Project status:** The Member 4 foundation includes the application loop, game states, run data, UI screens, optional audio manager and CMake/CTest integration. Player movement, entities/collisions and world/level simulation remain with Members 1-3, so the repository is not yet a completed playable game.
 
 ## 1. Official project documents
 
@@ -144,6 +144,7 @@ Install Git, CMake 3.28+, and Visual Studio 2022 with the **Desktop development 
 ```powershell
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Debug
+ctest --test-dir build -C Debug --output-on-failure
 .\build\bin\Debug\SuperRun.exe
 ```
 
@@ -154,7 +155,7 @@ Install the compiler, CMake, Git and SFML build dependencies:
 ```bash
 sudo apt update
 sudo apt install -y build-essential git cmake libxrandr-dev libxcursor-dev \
-  libxi-dev libudev-dev libfreetype-dev libflac-dev libvorbis-dev \
+  libxi-dev libudev-dev libfreetype-dev libflac-dev libvorbis-dev libopenal-dev libharfbuzz-dev \
   libgl1-mesa-dev libegl1-mesa-dev
 ```
 
@@ -163,6 +164,7 @@ Then configure, build and run:
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --parallel
+ctest --test-dir build --output-on-failure
 ./build/bin/SuperRun
 ```
 
@@ -178,7 +180,7 @@ cmake --build build --parallel
 
 The first configure downloads SFML 3.1.0. The first build can take longer than later builds. See the official [SFML CMake tutorial](https://www.sfml-dev.org/tutorials/3.1/getting-started/cmake/) if the dependency setup fails on your operating system.
 
-**Starter status:** the current executable is only a window/build smoke test. It does not yet implement the player, levels, collisions, menus or sound. The first playable milestone is complete only when the acceptance tests in the GDD pass.
+**Current integration status:** the Member 4 application loop and menus are implemented. Player movement, world/level simulation and collision handling still need to be delivered by Members 1-3 and connected through the documented Game hooks. The current screen makes this integration status explicit. The first playable milestone is complete only when the acceptance tests in the GDD pass.
 
 ## 6. Team responsibilities
 
