@@ -187,7 +187,7 @@ The first configure downloads SFML 3.1.0. The first build can take longer than l
 
 **Integrated game status:** the application now renders the player, platforms, coins, enemies, hazards, low obstacles, exits and three themed scrolling worlds. The Game loop connects player movement, collision events, lives, score, respawn, level progression, pause, Game Over and Victory. Automated build/tests are green on all three CI platforms. The visuals are procedural SFML shapes; custom sprite, font and sound assets have not been supplied. A manual play-through is still required to confirm feel and tune difficulty.
 
-## 6. How to play
+## 7. How to play
 
 Start the game and press **Enter** at the welcome screen. The world scrolls automatically; the player stays near the left side of the viewport.
 
@@ -202,7 +202,7 @@ Start the game and press **Enter** at the welcome screen. The world scrolls auto
 
 Collect coins for 10 points each, stomp enemies from above, avoid spikes and gaps, and reach each level exit. The run has three shared lives across all three levels.
 
-## 7. Team responsibilities
+## 8. Team responsibilities
 
 | Member | Main responsibility | Primary source folders |
 |---|---|---|
@@ -213,7 +213,7 @@ Collect coins for 10 points each, stomp enemies from above, avoid spikes and gap
 
 All members are responsible for tests, code review, fixing integration issues and keeping the shared build working. See the detailed [Development Plan](docs/planning/DEVELOPMENT_PLAN.md).
 
-## 8. Team workflow
+## 9. Team workflow
 
 1. Pick or create a GitHub Issue for one concrete task.
 2. Assign one owner and add the relevant member label and milestone.
@@ -228,7 +228,7 @@ Suggested milestones: `M0 Team Setup`, `M1 Module Stubs`, `M2 First Playable Sli
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before your first contribution.
 
-## 9. AI-assisted development
+## 10. AI-assisted development
 
 AI tools are optional personal assistants, not the source of truth. Each member may use Claude, GitHub Copilot, ChatGPT or another assistant, but must:
 
@@ -241,11 +241,11 @@ AI tools are optional personal assistants, not the source of truth. Each member 
 
 `AGENTS.md`, `CLAUDE.md` and `.github/copilot-instructions.md` repeat the same shared engineering rules for different assistants.
 
-## 10. Asset and licensing rules
+## 11. Asset and licensing rules
 
 Use original assets, assets with an explicit license allowing the intended use, or simple placeholders created by the team. Record each external asset's source, creator and license in `assets/ASSET_CREDITS.md`. Do not commit unlicensed commercial sprites, music or fonts. Background landmarks are decorative only and must not create collision geometry.
 
-## 11. Definition of done for v1.0
+## 12. Definition of done for v1.0
 
 The project is ready for the evaluation demonstration when:
 
