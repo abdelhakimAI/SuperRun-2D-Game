@@ -1,45 +1,56 @@
-# Member 4 foundation and integration contract
+# Member 4 – Game flow, UI, audio and integration
 
-## Implemented
+## Delivered
 
-- One SFML window and one frame loop in `src/main.cpp`.
-- Per-frame, edge-triggered keyboard data in `src/core/InputState.h`.
-- Shared game states in `src/core/GameState.h`.
-- Run-wide lives, score, level and collected coin IDs in `src/core/RunData.h`.
-- Viewport and provisional gameplay tuning values in `src/core/GameConfig.h`.
-- Welcome/rules, HUD, pause, level complete, game over and victory screens in `src/ui/`.
-- Optional sound-effect loading/playback in `src/audio/`.
-- CMake source registration, SFML Audio linkage and a CTest unit test for RunData.
+- One SFML 3.1 window and one frame loop in `src/main.cpp`.
+- Per-frame input mapping and delta-time update.
+- Shared game states: Welcome, Playing, Paused, LevelComplete, GameOver and Victory.
+- One `RunData` source of truth for three lives, score, current level and collected coin IDs.
+- UI screens for rules/controls, HUD, pause, level complete, game over and victory.
+- Optional SFML Audio sound-effect manager. Missing audio files do not stop the game.
+- CMake source registration, Linux SFML dependencies, and five CTest targets.
+- Full integration of Player, RunSpeedController, LevelManager, CollisionManager, RunData, UI and audio in `Game`.
 
 ## Controls
 
 | Key | Action |
 |---|---|
-| Enter | Start, continue, retry after Game Over |
-| Space / Up | Jump input for the Player module |
-| Down / S | Slide input for the Player module |
+| Enter | Start, continue, or retry after Game Over |
+| Space / Up | Jump when grounded |
+| Down / S | Slide under low obstacles |
 | Escape / P | Pause or resume |
 | R | Restart the run |
 | M | Return to the welcome screen |
 
-## Integration hooks for Members 1-3
+## Runtime flow
 
-The public methods on `Game` are the boundary for systems owned by the other members:
+1. Welcome screen explains the objective and controls before play begins.
+2. During play, `Game::update(dt)` updates run speed, the current level, player physics and collision checks.
+3. Collision events update the shared run data: unique coins award 10 points once; enemy stomps bounce the player; hazards/enemy contact/pits remove one life.
+4. Losing a life while lives remain resets the player, world scroll, enemies and run speed to the current-level start while preserving score and collected coin IDs.
+5. Exiting Levels 1 or 2 opens Level Complete. Enter loads the next level. Exiting Level 3 opens Victory. Zero lives opens Game Over.
+6. Restart starts a fresh Level 1 run with three lives, zero score and no collected coin IDs.
 
-- `collectCoin(coinId)`: call once for a `CoinCollected` event. The run state remembers the stable ID and awards exactly 10 points only once.
-- `notifyPlayerDamaged()`: call for a confirmed `PlayerDamaged` event. It removes one shared life and changes to Game Over at zero lives. When lives remain, the Player/Level modules still own the actual respawn, enemy reset, scroll reset and protection period.
-- `notifyLevelCompleted()`: call when the current Level reports its exit reached. It opens Level Complete for Levels 1-2 and Victory for Level 3.
+## Shared contracts
 
-`Game::update(dt)` is deliberately the single orchestration point for Player, LevelManager and CollisionManager updates, but those calls are not fabricated here: the corresponding Member 1-3 headers are still TODO placeholders on the base branch. Connect them after the team agrees their real method signatures. Do not duplicate movement, world scrolling, entities or collision logic in Member 4.
-
-## Tuning and assets
-
-The 1280x720 viewport follows the starter window. Speed, jump, gravity, slide and protection values in `GameConfig.h` are provisional; the GDD leaves exact tuning to team agreement. Confirm them with the Player and Level owners before tuning gameplay.
-
-A project font can be placed at `assets/fonts/SuperRun.ttf`. The UI also tries common system font locations. Sound effects are optional and are loaded only when matching files exist in `assets/audio/`: `jump.wav`, `slide.wav`, `coin.wav`, `stomp.wav`, `hurt.wav` and `level_complete.wav`. Record each external asset and its license in `assets/ASSET_CREDITS.md`.
+- Member 1 owns player movement. Player bounds are screen-space and the player stays at a stable screen X.
+- Member 2 owns entities and collisions. CollisionManager receives the Level's world scroll offset and emits typed events.
+- Member 3 owns Level/world data and the only world scroll offset. Objects remain in world coordinates.
+- Member 4 owns orchestration and the only global RunData. Score/lives are not duplicated in UI or entity classes.
+- The scroll offset is subtracted exactly once when rendering or collision-testing a world object.
 
 ## Verification
 
-- `RunDataTests` covers fresh-run defaults, exactly 10 points per unique coin, duplicate coin suppression, score validation, life decrement, three-level progression and full reset.
-- The GitHub Actions matrix configures and builds on Ubuntu, Windows and macOS, then runs CTest.
-- A complete playable run is not claimed until the Player, entities/collision and world modules have been implemented and connected.
+The integrated CMake build has five CTest targets:
+
+- `RunDataTests`: lives, score, unique coin IDs, level progression and reset.
+- `PlayerTests`: grounded jump/no double jump, slide duration/bottom anchoring, bounce, respawn/protection and speed cap/reset.
+- `CollisionTests`: platform support, unique coin event, enemy stomp versus side damage, hazards, low obstacles, exit trigger, scroll conversion and pits.
+- `LevelTests`: the three themed layouts, scrolling, object placement, death reset and coin persistence.
+- `GameFlowTests`: start/restart, score persistence, level transitions, final victory and game over.
+
+The latest integrated GitHub Actions workflow passed CMake configure, build and all five CTest targets on Ubuntu, Windows and macOS.
+
+## Remaining manual acceptance
+
+Automated CI verifies compilation and the test cases above, but it does not play the rendered game window or assess difficulty. A human play-through should still confirm jump timing, gap/obstacle beatability, visual readability and pacing on the target desktop. The current visuals are procedural SFML shapes. Custom sprites, a custom font and sound files are optional follow-on polish; no third-party assets are included.

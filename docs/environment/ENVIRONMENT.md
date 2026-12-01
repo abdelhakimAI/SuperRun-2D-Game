@@ -74,12 +74,13 @@ cmake --build build --config Debug
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --parallel
+ctest --test-dir build --output-on-failure
 ./build/bin/SuperRun
 ```
 
-## Current starter build status
+## Integrated build status
 
-The Member 4 application loop, state flow, UI screens, optional audio manager and RunData tests are registered in CMake. Player movement, entities/collisions and level/world simulation remain the responsibility of Members 1-3; add their implementation files to `SUPERRUN_SOURCES` when their interfaces are ready. The executable is not yet the completed playable game. The Member 4 CMake target links both `SFML::Graphics` and `SFML::Audio`. Audio remains optional at runtime and loads only sound files supplied in `assets/audio/`.
+All four modules are implemented and registered in `CMakeLists.txt`. The game builds as one SFML 3.1.0 C++17 executable. CTest currently defines five targets: `RunDataTests`, `PlayerTests`, `CollisionTests`, `LevelTests` and `GameFlowTests`. The latest integrated GitHub Actions run passed configure, build and tests on Ubuntu, Windows and macOS. The target links `SFML::Graphics` and `SFML::Audio`; sound effects are optional and skipped safely when no files exist in `assets/audio/`. The current characters, objects and landmarks are procedural shapes rather than imported sprite assets. A manual play-through on a desktop remains necessary for final game-feel and balance review.
 
 ## Team environment rule
 

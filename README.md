@@ -4,7 +4,7 @@
 
 SuperRun is a four-member university team project. The player runs forward automatically through three finite, themed levels inspired by famous places around the world. The player controls jump and slide timing to collect coins, avoid hazards, and defeat enemies by stomping them from above.
 
-> **Project status:** The Member 4 foundation includes the application loop, game states, run data, UI screens, optional audio manager and CMake/CTest integration. Player movement, entities/collisions and world/level simulation remain with Members 1-3, so the repository is not yet a completed playable game.
+> **Project status:** All four member modules are implemented and integrated. The latest GitHub Actions workflow passed the CMake build and all five CTest targets on Ubuntu, Windows and macOS. The remaining step is a hands-on play-through on a desktop machine to review game feel and balance. See [Project Status](docs/project/PROJECT_STATUS.md).
 
 ## 1. Official project documents
 
@@ -21,7 +21,11 @@ The documents in this repository are the team's shared reference. Read them befo
 
 **Single source of truth:** the GDD v1.0 defines gameplay behaviour. The development plan defines ownership and integration responsibilities. If code or an asset conflicts with an approved document, stop and discuss the change; do not silently change the design.
 
-## 2. Game summary and frozen rules
+## 2. Project status and member tasks
+
+See the [Project Status page](docs/project/PROJECT_STATUS.md) for the completed Member 1-4 tasks, merged pull requests, CI workflow and remaining manual play-test. The task Issues are closed as completed.
+
+## 3. Game summary and frozen rules
 
 - **Genre:** 2D side-view platformer / auto-runner.
 - **Mode:** Single-player, offline.
@@ -38,7 +42,7 @@ The documents in this repository are the team's shared reference. Read them befo
 
 The exact acceleration, maximum speed, jump strength, gravity, slide duration and protection duration are tuning values. Keep them in `GameConfig`; agree on and test values as a team.
 
-## 3. Repository structure and ownership
+## 4. Repository structure and ownership
 
 The comments below show the primary owner. Ownership means the member leads implementation and review; changes to shared interfaces still require team agreement.
 
@@ -120,9 +124,9 @@ SuperRun/
 └── tests/                                 # All members test their own module
 ```
 
-At the starter stage, `src/main.cpp` and the build setup are the only executable implementation. The planned header/source files are present as TODO placeholders so members have agreed locations and ownership. Replace the placeholders incrementally; add each new `.cpp` file to `CMakeLists.txt` only when its implementation is ready to compile.
+The source folders now contain the implemented Member 1-4 systems. `CMakeLists.txt` builds the complete game and five test executables. The per-member implementation summary and pull requests are tracked in [Project Status](docs/project/PROJECT_STATUS.md).
 
-## 4. Environment requirements
+## 5. Environment requirements
 
 See [docs/environment/ENVIRONMENT.md](docs/environment/ENVIRONMENT.md) for OS-specific notes. The agreed baseline is:
 
@@ -135,7 +139,7 @@ See [docs/environment/ENVIRONMENT.md](docs/environment/ENVIRONMENT.md) for OS-sp
 
 Do not mix SFML 2.x headers/examples with SFML 3.x code.
 
-## 5. Build and run
+## 6. Build and run
 
 ### Windows (Visual Studio 2022 recommended)
 
@@ -175,14 +179,30 @@ Install Xcode Command Line Tools, Git and CMake 3.28+. Then:
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --parallel
+ctest --test-dir build --output-on-failure
 ./build/bin/SuperRun
 ```
 
 The first configure downloads SFML 3.1.0. The first build can take longer than later builds. See the official [SFML CMake tutorial](https://www.sfml-dev.org/tutorials/3.1/getting-started/cmake/) if the dependency setup fails on your operating system.
 
-**Current integration status:** the Member 4 application loop and menus are implemented. Player movement, world/level simulation and collision handling still need to be delivered by Members 1-3 and connected through the documented Game hooks. The current screen makes this integration status explicit. The first playable milestone is complete only when the acceptance tests in the GDD pass.
+**Integrated game status:** the application now renders the player, platforms, coins, enemies, hazards, low obstacles, exits and three themed scrolling worlds. The Game loop connects player movement, collision events, lives, score, respawn, level progression, pause, Game Over and Victory. Automated build/tests are green on all three CI platforms. The visuals are procedural SFML shapes; custom sprite, font and sound assets have not been supplied. A manual play-through is still required to confirm feel and tune difficulty.
 
-## 6. Team responsibilities
+## 7. How to play
+
+Start the game and press **Enter** at the welcome screen. The world scrolls automatically; the player stays near the left side of the viewport.
+
+| Key | Action |
+|---|---|
+| `Space` / `Up` | Jump (only while grounded) |
+| `Down` / `S` | Slide under low obstacles |
+| `Escape` / `P` | Pause or resume |
+| `R` | Restart the current run |
+| `M` | Return to the welcome screen |
+| `Enter` | Start, continue after a level, resume, or retry after Game Over |
+
+Collect coins for 10 points each, stomp enemies from above, avoid spikes and gaps, and reach each level exit. The run has three shared lives across all three levels.
+
+## 8. Team responsibilities
 
 | Member | Main responsibility | Primary source folders |
 |---|---|---|
@@ -193,7 +213,7 @@ The first configure downloads SFML 3.1.0. The first build can take longer than l
 
 All members are responsible for tests, code review, fixing integration issues and keeping the shared build working. See the detailed [Development Plan](docs/planning/DEVELOPMENT_PLAN.md).
 
-## 7. Team workflow
+## 9. Team workflow
 
 1. Pick or create a GitHub Issue for one concrete task.
 2. Assign one owner and add the relevant member label and milestone.
@@ -208,7 +228,7 @@ Suggested milestones: `M0 Team Setup`, `M1 Module Stubs`, `M2 First Playable Sli
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before your first contribution.
 
-## 8. AI-assisted development
+## 10. AI-assisted development
 
 AI tools are optional personal assistants, not the source of truth. Each member may use Claude, GitHub Copilot, ChatGPT or another assistant, but must:
 
@@ -221,11 +241,11 @@ AI tools are optional personal assistants, not the source of truth. Each member 
 
 `AGENTS.md`, `CLAUDE.md` and `.github/copilot-instructions.md` repeat the same shared engineering rules for different assistants.
 
-## 9. Asset and licensing rules
+## 11. Asset and licensing rules
 
 Use original assets, assets with an explicit license allowing the intended use, or simple placeholders created by the team. Record each external asset's source, creator and license in `assets/ASSET_CREDITS.md`. Do not commit unlicensed commercial sprites, music or fonts. Background landmarks are decorative only and must not create collision geometry.
 
-## 10. Definition of done for v1.0
+## 12. Definition of done for v1.0
 
 The project is ready for the evaluation demonstration when:
 
