@@ -7,7 +7,6 @@
 
 UIManager::UIManager()
 {
-    // Prefer a project font, then try common OS font locations.
     const std::array<std::filesystem::path, 5> candidates{
         "assets/fonts/SuperRun.ttf",
         "C:/Windows/Fonts/arial.ttf",
@@ -29,34 +28,36 @@ UIManager::UIManager()
 
 void UIManager::draw(sf::RenderTarget& target, const RunData& runData, GameState state) const
 {
-    drawBackground(target);
-
-    if (state == GameState::Playing || state == GameState::Paused)
+    if (state == GameState::Playing)
+    {
         drawHud(target, runData);
+        return;
+    }
+
+    if (state != GameState::Paused)
+        drawBackground(target);
 
     switch (state)
     {
         case GameState::Welcome:
             drawCard(target, "SUPERRUN", {
                 "A WORLD-SCROLLING PLATFORM RUNNER",
-                "Objective: cross three worlds, collect coins and reach each exit.",
+                "OBJECTIVE: Complete three themed worlds and reach each exit.",
                 "SPACE / UP   Jump (only while grounded)",
                 "DOWN / S     Slide under low obstacles",
                 "ESC / P      Pause or resume",
-                "3 lives  |  10 points per coin  |  Stomp enemies from above",
+                "Collect coins for 10 points. Stomp enemies from above.",
+                "You have 3 lives for the whole run.",
                 "PRESS ENTER TO START"
             }, sf::Color(255, 210, 105));
             break;
 
         case GameState::Playing:
-            drawCard(target, "INTEGRATION BUILD", {
-                "The Member 4 game loop and screens are ready.",
-                "Player, world and collision modules are awaiting integration.",
-                "Press ESC or P to pause  |  R to restart  |  M for menu"
-            }, sf::Color(255, 210, 105));
+            drawHud(target, runData);
             break;
 
         case GameState::Paused:
+            drawHud(target, runData);
             drawCard(target, "PAUSED", {
                 "ENTER / ESC / P   Resume",
                 "R   Restart this run",
@@ -68,6 +69,7 @@ void UIManager::draw(sf::RenderTarget& target, const RunData& runData, GameState
             drawCard(target, "LEVEL COMPLETE", {
                 "Level " + std::to_string(runData.currentLevel) + " finished",
                 "Score: " + std::to_string(runData.score),
+                "Lives remaining: " + std::to_string(runData.lives),
                 "PRESS ENTER TO CONTINUE"
             }, sf::Color(123, 224, 208));
             break;
@@ -84,6 +86,7 @@ void UIManager::draw(sf::RenderTarget& target, const RunData& runData, GameState
             drawCard(target, "VICTORY!", {
                 "You completed all three worlds.",
                 "Final score: " + std::to_string(runData.score),
+                "Coins collected: " + std::to_string(runData.collectedCoinIds.size()),
                 "ENTER / M   Main menu",
                 "R   Play again"
             }, sf::Color(255, 210, 105));
@@ -130,10 +133,8 @@ void UIManager::drawCard(sf::RenderTarget& target,
     const auto size = target.getSize();
     const float width = static_cast<float>(size.x);
     const float height = static_cast<float>(size.y);
-    const float cardWidth = (width < 720.0F) ? width - 40.0F : 720.0F;
-    const float cardHeight = (height < 540.0F)
-        ? height - 40.0F
-        : std::min(470.0F, height - 80.0F);
+    const float cardWidth = std::min(760.0F, width - 40.0F);
+    const float cardHeight = std::min(500.0F, height - 40.0F);
     const sf::Vector2f position((width - cardWidth) / 2.0F,
                                 (height - cardHeight) / 2.0F);
 
@@ -147,13 +148,11 @@ void UIManager::drawCard(sf::RenderTarget& target,
     drawText(target, title, {position.x + 38.0F, position.y + 30.0F},
              36, titleColor);
 
-    float lineY = position.y + 104.0F;
-    for (std::size_t index = 0; index < lines.size(); ++index)
+    float lineY = position.y + 100.0F;
+    for (const auto& line : lines)
     {
-        const bool isLast = index + 1 == lines.size();
-        drawText(target, lines[index], {position.x + 40.0F, lineY},
-                 isLast ? 18U : 16U,
-                 isLast ? sf::Color(255, 210, 105) : sf::Color(230, 235, 245));
+        drawText(target, line, {position.x + 40.0F, lineY},
+                 16, sf::Color(230, 235, 245));
         lineY += 43.0F;
     }
 }
@@ -164,7 +163,7 @@ void UIManager::drawHud(sf::RenderTarget& target, const RunData& runData) const
     const float width = static_cast<float>(size.x);
     sf::RectangleShape panel({width - 40.0F, 68.0F});
     panel.setPosition({20.0F, 18.0F});
-    panel.setFillColor(sf::Color(24, 39, 62, 245));
+    panel.setFillColor(sf::Color(24, 39, 62, 218));
     panel.setOutlineThickness(1.5F);
     panel.setOutlineColor(sf::Color(57, 191, 176));
     target.draw(panel);
