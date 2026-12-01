@@ -1,5 +1,7 @@
 #include "Platform.h"
 
+#include <utility>
+
 Platform::Platform(std::string id, sf::FloatRect bounds, bool solid)
     : GameObject(std::move(id), ObjectType::Platform, bounds),
       solid_(solid)
