@@ -3,7 +3,7 @@
 **Baseline:** Game Design Document v1.0, 14 November 2026  
 **Purpose:** divide implementation into four owned modules while keeping one compatible executable.
 
-The detailed original handoff is available in [SuperRun_4_Member_Development_Plan_v1.0.docx](SuperRun_4_Member_Development_Plan_v1.0.docx). This Markdown file is the quick reference for day-to-day work.
+The detailed original handoff is available in [SuperRun_4_Member_Development_Plan_v1.0.docx](SuperRun_4_Member_Development_Plan_v1.0.docx). This Markdown file is the quick reference for day-to-day work. **Implementation status (1 December 2026): all four member modules are implemented, integrated and merged; the current three-platform CI passed all five CTest targets.** See [Project Status](../project/PROJECT_STATUS.md).
 
 ## Member 1 – Player and movement system
 
@@ -73,7 +73,7 @@ The detailed original handoff is available in [SuperRun_4_Member_Development_Pla
 
 **Must test:** all screen transitions; fresh-run reset; lives/score/coin persistence; pause/resume; level progression; victory/game over; clean build and launch.
 
-**Member 4 foundation status:** the window loop, `GameState`, `RunData`, `GameConfig`, `InputState`, UI screens, optional audio effect manager and CTest target are implemented. `Game::collectCoin`, `notifyPlayerDamaged` and `notifyLevelCompleted` are the event hooks for the other modules. The update loop remains the integration seam until the Member 1-3 placeholders expose their agreed interfaces; Member 4 does not reimplement player physics, entities, collisions or level scrolling.
+**Completed and integrated:** `main.cpp` owns the SFML event loop; `Game::update` advances the run-speed controller, level/world, player and collision manager, then consumes collision events to update the single `RunData`. Damage resets player/world/enemies/speed while preserving score and collected coin IDs. Level exits drive Level Complete for Levels 1-2 and Victory for Level 3. The UI renders the welcome/rules screen, HUD, pause, level complete, game over and victory. Audio is optional and safely skipped when audio files are absent.
 
 **Does not own:** a second Player, Level, CollisionManager, or separate score/lives copies inside UI screens.
 
@@ -93,11 +93,11 @@ Agree and freeze these names/meanings before parallel implementation. Signatures
 
 ### Conceptual public interfaces
 
-- `Player`: `update(dt, input)`, `draw(target)`, `getBounds()`, `isGrounded()`, `isDescending()`, `isSliding()`, `isProtected()`, `landOn(...)`, `stompBounce()`, `respawn(...)`, `resetForLevel(config)`.
+- `Player`: `update(dt, input, config)`, `draw(target)`, `getBounds()`, `getPreviousBounds()`, `isGrounded()`, `isDescending()`, `isSliding()`, `isProtected()`, `landOn(platformTop)`, `stompBounce()`, `respawn(spawnPoint, config)`, `resetForLevel(spawnPoint, config)`.
 - `RunSpeedController`: `update(dt)`, `getCurrentSpeed()`, `resetForLevel(config)`.
 - `GameObject`: `getId()`, `getType()`, `getBounds()`, `isActive()`, `setActive(...)`, `update(...)`, `draw(...)`, `reset()`.
-- `CollisionManager`: `checkPlayerCollisions(player, activeObjects, levelBottom) -> events`.
-- `Level`: `load(levelId, collectedCoinIds)`, `update(dt, worldSpeed)`, `draw(target)`, `getObjects()`, `getSpawnPoint()`, `resetAfterDeath(collectedCoinIds)`.
+- `CollisionManager`: `checkPlayerCollisions(player, worldObjects, scrollOffset, levelBottom) -> events`; the manager applies the world-to-screen offset once.
+- `Level`: `load(levelId, collectedCoinIds)`, `update(dt, worldSpeed)`, `draw(target)`, `getObjects()`, `getScrollOffset()`, `getSpawnPoint()`, `getLevelBottom()`, `resetAfterDeath(collectedCoinIds)`.
 - `RunData` / `Game`: `resetRun()`, `addScore(points)`, `loseLife()`, `rememberCoin(id)`, `loadNextLevel()`, `setState(...)`.
 
 ## Non-negotiable engineering rules
@@ -121,3 +121,15 @@ Agree and freeze these names/meanings before parallel implementation. Signatures
 | M2 – First playable slice | One test level with auto-run, jump, slide, platform, coin, enemy, hazard, low obstacle and exit | The player can complete the test course and all interaction types work. |
 | M3 – Complete game | Paris, Giza and Fuji levels; UI, persistence, audio and reset flows | A complete run reaches Victory or Game Over. |
 | M4 – Evaluation freeze | Clean build, README, testing and final asset audit | Another member can clone and demonstrate the game from scratch. |
+
+
+## Delivery status
+
+| Member | Delivered work | Pull request | Status |
+|---|---|---|---|
+| Member 1 | Player physics, grounded jump, slide, stomp bounce, protection, respawn and automatic run speed | [#5](https://github.com/abdelhakimAI/SuperRun-2D-Game/pull/5) | **Done – merged** |
+| Member 2 | GameObject family, enemy patrol/stomp, one-time coins, platforms, hazards, low obstacles, exit and collision events | [#6](https://github.com/abdelhakimAI/SuperRun-2D-Game/pull/6) | **Done – merged** |
+| Member 3 | Three finite themed levels, level data, single world scroll offset, backgrounds, loading and reset | [#7](https://github.com/abdelhakimAI/SuperRun-2D-Game/pull/7) | **Done – merged** |
+| Member 4 | Main loop, state/run data, UI, optional audio, CMake, tests and final integration | [#1](https://github.com/abdelhakimAI/SuperRun-2D-Game/pull/1), integration in [#7](https://github.com/abdelhakimAI/SuperRun-2D-Game/pull/7) | **Done – merged** |
+
+The integrated workflow passed on Ubuntu, Windows and macOS. Automated test targets: `RunDataTests`, `PlayerTests`, `CollisionTests`, `LevelTests` and `GameFlowTests`. A manual play-through is the remaining evaluation step; see the [Project Status page](../project/PROJECT_STATUS.md).
