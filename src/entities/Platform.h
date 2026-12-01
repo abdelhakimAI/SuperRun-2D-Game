@@ -1,5 +1,16 @@
 #pragma once
 
-// TODO (Member 2): Declare solid platform behaviour.
-// See docs/architecture/CLASS_DIAGRAM.md and docs/planning/DEVELOPMENT_PLAN.md.
-// This is a placeholder only; add declarations after coordinating shared interfaces.
+#include "GameObject.h"
+
+class Platform : public GameObject
+{
+public:
+    Platform(std::string id, sf::FloatRect bounds, bool solid = true);
+
+    bool isSolid() const noexcept;
+    void draw(sf::RenderTarget& target, float scrollOffset) const override;
+    void reset() override;
+
+private:
+    bool solid_{true};
+};

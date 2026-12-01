@@ -1,5 +1,22 @@
 #pragma once
 
-// TODO (Member 2): Declare collision checks between Player and active GameObjects; return CollisionEvent values.
-// See docs/architecture/CLASS_DIAGRAM.md and docs/planning/DEVELOPMENT_PLAN.md.
-// This is a placeholder only; add declarations after coordinating shared interfaces.
+#include "CollisionEvent.h"
+
+#include "../entities/GameObject.h"
+#include "../player/Player.h"
+
+#include <memory>
+#include <vector>
+
+class CollisionManager
+{
+public:
+    // Player bounds are screen-space. Object bounds are world-space and are
+    // translated once using the Level's shared scroll offset.
+    std::vector<CollisionEvent> checkPlayerCollisions(
+        Player& player,
+        std::vector<std::unique_ptr<GameObject>>& objects,
+        float scrollOffset,
+        float levelBottom
+    ) const;
+};
