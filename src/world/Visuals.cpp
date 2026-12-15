@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <initializer_list>
 
 namespace
 {
@@ -368,114 +369,163 @@ void WorldVisuals::drawRunner(sf::RenderTarget& target,
                               bool protectedFromDamage)
 {
     const float time = animationTime();
-    const float stride = std::sin(time * 21.0F);
-    const float bob = grounded && !sliding ? std::abs(std::sin(time * 21.0F)) * 3.8F : 0.0F;
-    const float h = sliding ? std::min(height, 40.0F) : height + 6.0F;
-    const float w = width + (sliding ? 12.0F : 4.0F);
-    const float x = position.x - (w - width) * 0.5F;
-    const float y = position.y + height - h - bob;
-    const sf::Vector2f shadowCenter(position.x + width * 0.5F,
-                                    position.y + height + 1.0F);
+    const float stride = std::sin(time * 15.5F);
+    const float bounce = grounded && !sliding ? std::abs(std::sin(time * 15.5F)) * height * 0.018F : 0.0F;
+    const float drawHeight = sliding ? std::min(height, 50.0F) : height;
+    const float scaleX = width / 100.0F;
+    const float scaleY = drawHeight / 150.0F;
+    const float left = position.x - (sliding ? width * 0.08F : 0.0F);
+    const float top = position.y + height - drawHeight - bounce;
+    const auto point = [&](float x, float y)
+    {
+        return sf::Vector2f(left + x * scaleX, top + y * scaleY);
+    };
+    const auto oval = [&](float x, float y, float radiusX, float radiusY,
+                          sf::Color fill, sf::Color outline = sf::Color::Transparent,
+                          float outlineWidth = 0.0F)
+    {
+        sf::CircleShape shape(1.0F, 40);
+        shape.setOrigin({1.0F, 1.0F});
+        shape.setPosition(point(x, y));
+        shape.setScale({radiusX * scaleX, radiusY * scaleY});
+        shape.setFillColor(fill);
+        if (outlineWidth > 0.0F)
+        {
+            shape.setOutlineThickness(outlineWidth * scaleX);
+            shape.setOutlineColor(outline);
+        }
+        target.draw(shape);
+    };
+    const auto panel = [&](float x, float y, float w, float h, float radius, sf::Color color)
+    {
+        drawRounded(target, point(x, y), {w * scaleX, h * scaleY}, radius * scaleX, color);
+    };
+    const auto polygon = [&](std::initializer_list<sf::Vector2f> points, sf::Color color)
+    {
+        sf::ConvexShape shape;
+        shape.setPointCount(points.size());
+        std::size_t i = 0;
+        for (const auto& p : points)
+            shape.setPoint(i++, point(p.x, p.y));
+        shape.setFillColor(color);
+        target.draw(shape);
+    };
 
-    sf::CircleShape shadow(width * 0.55F, 36);
-    shadow.setOrigin({width * 0.55F, width * 0.20F});
+    const sf::Vector2f shadowCenter(left + width * 0.52F, position.y + height + 2.0F);
+    sf::CircleShape shadow(width * 0.48F, 48);
+    shadow.setOrigin({width * 0.48F, width * 0.17F});
     shadow.setPosition(shadowCenter);
-    shadow.setScale({grounded ? 1.0F : 0.72F, grounded ? 0.34F : 0.22F});
-    shadow.setFillColor(sf::Color(28, 47, 71, 58));
+    shadow.setScale({grounded ? 1.0F : 0.72F, grounded ? 0.38F : 0.24F});
+    shadow.setFillColor(sf::Color(25, 39, 62, 62));
     target.draw(shadow);
 
     if (protectedFromDamage)
     {
-        const float shieldPulse = 0.5F + 0.5F * std::sin(time * 12.0F);
-        sf::CircleShape shield(width * (0.72F + shieldPulse * 0.05F), 48);
-        shield.setOrigin({shield.getRadius(), shield.getRadius()});
-        shield.setPosition({x + w * 0.5F, y + h * 0.52F});
-        shield.setFillColor(sf::Color(108, 226, 255, 22));
-        shield.setOutlineThickness(2.0F);
-        shield.setOutlineColor(sf::Color(128, 235, 255, 150));
-        target.draw(shield);
+        const float pulse = 0.5F + 0.5F * std::sin(time * 9.0F);
+        sf::CircleShape aura(width * (0.56F + pulse * 0.035F), 56);
+        aura.setOrigin({aura.getRadius(), aura.getRadius()});
+        aura.setPosition(point(50.0F, 75.0F));
+        aura.setFillColor(sf::Color(105, 222, 255, 25));
+        aura.setOutlineThickness(2.0F * scaleX);
+        aura.setOutlineColor(sf::Color(132, 232, 255, 155));
+        target.draw(aura);
     }
 
-    const sf::Color trousers(48, 69, 100);
-    const sf::Color shoe(248, 240, 220);
-    const float hipY = y + h * (sliding ? 0.78F : 0.72F);
-    const float legSwing = grounded && !sliding ? stride * 12.0F : 0.0F;
-    const sf::Vector2f leftHip(x + w * 0.40F, hipY);
-    const sf::Vector2f rightHip(x + w * 0.63F, hipY);
-    sf::Vector2f leftFoot(x + w * 0.35F + legSwing, y + h * 0.98F);
-    sf::Vector2f rightFoot(x + w * 0.68F - legSwing, y + h * 0.98F);
-    if (!grounded && !sliding)
+    const float legMotion = grounded && !sliding ? stride : 0.0F;
+    const float tuck = grounded ? 0.0F : (descending ? 10.0F : -7.0F);
+    const sf::Vector2f leftHip = point(43.0F, 88.0F);
+    const sf::Vector2f rightHip = point(60.0F, 88.0F);
+    const sf::Vector2f leftKnee = point(39.0F + legMotion * 9.0F, 116.0F - tuck * 0.45F);
+    const sf::Vector2f rightKnee = point(63.0F - legMotion * 9.0F, 116.0F + tuck * 0.45F);
+    const sf::Vector2f leftFoot = point(35.0F + legMotion * 17.0F, 139.0F - tuck);
+    const sf::Vector2f rightFoot = point(66.0F - legMotion * 17.0F, 139.0F + tuck);
+    const sf::Color pants(35, 53, 86);
+    const sf::Color pantsLight(55, 78, 115);
+    drawSegment(target, leftHip, leftKnee, 13.0F * scaleX, pants);
+    drawSegment(target, rightHip, rightKnee, 13.0F * scaleX, pants);
+    drawSegment(target, leftKnee, leftFoot, 10.0F * scaleX, pants);
+    drawSegment(target, rightKnee, rightFoot, 10.0F * scaleX, pants);
+    drawSegment(target, point(41.0F + legMotion * 8.0F, 103.0F),
+                point(42.0F + legMotion * 8.0F, 113.0F), 1.8F * scaleX, pantsLight);
+    drawSegment(target, point(62.0F - legMotion * 8.0F, 103.0F),
+                point(61.0F - legMotion * 8.0F, 113.0F), 1.8F * scaleX, pantsLight);
+
+    const auto sneaker = [&](sf::Vector2f foot)
     {
-        const float tuck = descending ? 5.0F : -5.0F;
-        leftFoot = {x + w * 0.25F, y + h * 0.89F + tuck};
-        rightFoot = {x + w * 0.77F, y + h * 0.87F - tuck};
-    }
-    if (sliding)
+        drawRounded(target, {foot.x - 9.0F * scaleX, foot.y - 2.5F * scaleY},
+                    {22.0F * scaleX, 9.0F * scaleY}, 4.0F * scaleX,
+                    sf::Color(249, 246, 235));
+        drawRounded(target, {foot.x - 7.0F * scaleX, foot.y + 4.0F * scaleY},
+                    {20.0F * scaleX, 3.0F * scaleY}, 1.5F * scaleX,
+                    sf::Color(216, 76, 75));
+        drawSegment(target, {foot.x - 2.0F * scaleX, foot.y + 0.5F * scaleY},
+                    {foot.x + 5.0F * scaleX, foot.y + 0.5F * scaleY},
+                    1.4F * scaleX, sf::Color(111, 143, 164));
+    };
+    sneaker(leftFoot);
+    sneaker(rightFoot);
+
+    const float scarfWave = std::sin(time * 8.0F) * (grounded ? 5.0F : 9.0F);
+    polygon({{43.0F, 46.0F}, {30.0F, 43.0F}, {16.0F, 37.0F + scarfWave},
+             {26.0F, 49.0F + scarfWave}, {39.0F, 53.0F}}, sf::Color(255, 245, 227));
+    polygon({{48.0F, 47.0F}, {40.0F, 49.0F}, {34.0F, 68.0F + scarfWave * 0.5F},
+             {43.0F, 62.0F + scarfWave * 0.5F}, {52.0F, 49.0F}}, sf::Color(246, 250, 245));
+
+    const float armMotion = grounded && !sliding ? stride : (descending ? 0.5F : -0.45F);
+    const sf::Vector2f leftShoulder = point(34.0F, 55.0F);
+    const sf::Vector2f rightShoulder = point(70.0F, 55.0F);
+    const sf::Vector2f leftElbow = point(23.0F - armMotion * 10.0F, 69.0F + armMotion * 3.0F);
+    const sf::Vector2f rightElbow = point(82.0F + armMotion * 10.0F, 66.0F - armMotion * 3.0F);
+    const sf::Vector2f leftHand = point(20.0F - armMotion * 15.0F, 84.0F + armMotion * 7.0F);
+    const sf::Vector2f rightHand = point(86.0F + armMotion * 13.0F, 78.0F - armMotion * 7.0F);
+    drawSegment(target, leftShoulder, leftElbow, 13.0F * scaleX, sf::Color(205, 55, 65));
+    drawSegment(target, leftElbow, leftHand, 9.0F * scaleX, sf::Color(241, 177, 139));
+    drawSegment(target, rightShoulder, rightElbow, 13.0F * scaleX, sf::Color(220, 64, 71));
+    drawSegment(target, rightElbow, rightHand, 9.0F * scaleX, sf::Color(241, 177, 139));
+    oval(20.0F - armMotion * 15.0F, 84.0F + armMotion * 7.0F,
+         5.0F, 5.5F, sf::Color(247, 191, 153));
+    oval(86.0F + armMotion * 13.0F, 78.0F - armMotion * 7.0F,
+         5.0F, 5.5F, sf::Color(247, 191, 153));
+
+    panel(29.0F, 47.0F, 47.0F, 43.0F, 13.0F, sf::Color(151, 42, 60));
+    panel(31.0F, 48.0F, 43.0F, 40.0F, 12.0F, sf::Color(226, 59, 72));
+    panel(35.0F, 51.0F, 10.0F, 32.0F, 4.0F, sf::Color(245, 90, 94));
+    drawSegment(target, point(53.0F, 53.0F), point(52.0F, 84.0F),
+                1.4F * scaleX, sf::Color(255, 190, 176));
+    oval(62.0F, 79.0F, 2.3F, 2.3F, sf::Color(255, 214, 196));
+    oval(62.0F, 70.0F, 2.3F, 2.3F, sf::Color(255, 214, 196));
+    oval(46.0F, 49.0F, 6.0F, 5.0F, sf::Color(250, 250, 241));
+
+    const float ponySwing = std::sin(time * 10.0F) * 5.0F;
+    drawSegment(target, point(40.0F, 26.0F), point(22.0F, 23.0F + ponySwing),
+                15.0F * scaleX, sf::Color(111, 46, 41));
+    oval(19.0F, 22.0F + ponySwing, 9.0F, 8.5F, sf::Color(137, 52, 43));
+    oval(31.0F, 23.0F, 25.0F, 25.0F, sf::Color(120, 48, 42));
+    oval(53.0F, 29.0F, 18.0F, 21.0F, sf::Color(246, 197, 159),
+         sf::Color(116, 69, 61), 1.0F);
+    polygon({{37.0F, 26.0F}, {37.0F, 14.0F}, {43.0F, 7.0F}, {54.0F, 6.0F},
+             {66.0F, 11.0F}, {73.0F, 20.0F}, {66.0F, 20.0F}, {58.0F, 16.0F},
+             {51.0F, 20.0F}, {45.0F, 30.0F}}, sf::Color(121, 47, 41));
+    oval(40.0F, 31.0F, 4.0F, 3.4F, sf::Color(121, 47, 41));
+    oval(57.0F, 29.0F, 1.7F, 2.7F, sf::Color(49, 47, 53));
+    oval(65.0F, 29.0F, 1.7F, 2.7F, sf::Color(49, 47, 53));
+    oval(57.6F, 28.3F, 0.55F, 0.8F, sf::Color::White);
+    oval(65.6F, 28.3F, 0.55F, 0.8F, sf::Color::White);
+    oval(70.0F, 36.0F, 3.4F, 2.2F, sf::Color(237, 125, 128, 130));
+    drawSegment(target, point(60.0F, 39.0F), point(66.0F, 40.0F),
+                0.8F * scaleX, sf::Color(151, 76, 79));
+    drawSegment(target, point(55.0F, 24.0F), point(59.0F, 23.0F),
+                1.0F * scaleX, sf::Color(91, 49, 47));
+    drawSegment(target, point(63.0F, 23.0F), point(67.0F, 24.0F),
+                1.0F * scaleX, sf::Color(91, 49, 47));
+
+    const float blink = std::fmod(time + 1.0F, 4.8F);
+    if (blink > 4.62F)
     {
-        leftFoot = {x + w * 0.18F, y + h * 0.91F};
-        rightFoot = {x + w * 0.78F, y + h * 0.91F};
+        drawSegment(target, point(55.0F, 29.0F), point(59.0F, 29.0F),
+                    1.2F * scaleX, sf::Color(80, 53, 56));
+        drawSegment(target, point(63.0F, 29.0F), point(67.0F, 29.0F),
+                    1.2F * scaleX, sf::Color(80, 53, 56));
     }
-
-    drawSegment(target, leftHip, leftFoot, h * 0.13F, trousers);
-    drawSegment(target, rightHip, rightFoot, h * 0.13F, trousers);
-    drawRounded(target, {leftFoot.x - 7.0F, leftFoot.y - 2.0F},
-                {width * 0.34F, std::max(7.0F, h * 0.12F)}, 6.0F, shoe);
-    drawRounded(target, {rightFoot.x - 3.0F, rightFoot.y - 2.0F},
-                {width * 0.34F, std::max(7.0F, h * 0.12F)}, 6.0F, shoe);
-
-    const sf::Vector2f torsoPos(x + w * 0.22F, y + h * 0.35F);
-    drawRounded(target, {torsoPos.x + w * 0.55F, torsoPos.y + h * 0.08F},
-                {w * 0.30F, h * 0.39F}, 8.0F, sf::Color(226, 117, 73));
-    drawRounded(target, torsoPos, {w * 0.62F, h * 0.46F}, 11.0F,
-                sf::Color(248, 153, 96));
-    drawRounded(target, {torsoPos.x + w * 0.05F, torsoPos.y + h * 0.06F},
-                {w * 0.49F, h * 0.12F}, 5.0F, sf::Color(255, 195, 126));
-
-    const float armSwing = grounded && !sliding ? stride * 20.0F : (descending ? 21.0F : -21.0F);
-    drawSegment(target, {torsoPos.x + 3.0F, torsoPos.y + h * 0.13F},
-                {torsoPos.x - 5.0F - armSwing * 0.16F, torsoPos.y + h * 0.34F},
-                h * 0.105F, sf::Color(240, 177, 131));
-    drawSegment(target, {torsoPos.x + w * 0.57F, torsoPos.y + h * 0.13F},
-                {torsoPos.x + w * 0.69F + armSwing * 0.16F, torsoPos.y + h * 0.30F},
-                h * 0.105F, sf::Color(240, 177, 131));
-
-    const float headRadius = h * 0.21F;
-    sf::CircleShape head(headRadius, 40);
-    head.setPosition({x + w * 0.36F, y + h * 0.06F});
-    head.setFillColor(sf::Color(246, 190, 148));
-    head.setOutlineThickness(1.3F);
-    head.setOutlineColor(sf::Color(117, 76, 76));
-    target.draw(head);
-
-    sf::CircleShape hair(headRadius * 0.88F, 32);
-    hair.setScale({1.0F, 0.58F});
-    hair.setPosition({x + w * 0.34F, y + h * 0.045F});
-    hair.setFillColor(sf::Color(52, 57, 80));
-    target.draw(hair);
-
-    sf::CircleShape fringe(headRadius * 0.37F, 24);
-    fringe.setPosition({x + w * 0.62F, y + h * 0.12F});
-    fringe.setFillColor(sf::Color(52, 57, 80));
-    target.draw(fringe);
-
-    const float eyeRadius = std::max(1.8F, h * 0.026F);
-    sf::CircleShape eye(eyeRadius, 18);
-    eye.setFillColor(sf::Color(48, 49, 67));
-    eye.setPosition({x + w * 0.58F, y + h * 0.20F});
-    target.draw(eye);
-    sf::CircleShape shine(eyeRadius * 0.38F, 12);
-    shine.setFillColor(sf::Color::White);
-    shine.setPosition({x + w * 0.60F, y + h * 0.205F});
-    target.draw(shine);
-
-    sf::CircleShape cheek(std::max(2.5F, h * 0.04F), 18);
-    cheek.setFillColor(sf::Color(235, 126, 119, 150));
-    cheek.setPosition({x + w * 0.68F, y + h * 0.245F});
-    target.draw(cheek);
-
-    sf::RectangleShape scarf({w * 0.38F, h * 0.075F});
-    scarf.setPosition({x + w * 0.44F, y + h * 0.34F});
-    scarf.setFillColor(sf::Color(65, 184, 170));
-    target.draw(scarf);
 }
 
