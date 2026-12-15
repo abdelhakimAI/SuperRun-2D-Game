@@ -1,5 +1,7 @@
 #include "Game.h"
 
+#include "../world/Visuals.h"
+
 #include <cmath>
 #include <utility>
 #include <vector>
@@ -130,7 +132,11 @@ void Game::draw(sf::RenderTarget& target) const
     if (state_ == GameState::Playing || state_ == GameState::Paused)
     {
         levelManager_.draw(target);
-        player_.draw(target);
+        const sf::FloatRect bounds = player_.getBounds();
+        WorldVisuals::drawRunner(target, player_.getPosition(), bounds.size.x,
+                                 bounds.size.y, player_.isGrounded(),
+                                 player_.isDescending(), player_.isSliding(),
+                                 player_.isProtected());
     }
 
     uiManager_.draw(target, runData_, state_);
@@ -211,3 +217,4 @@ void Game::returnToWelcome()
     runData_.resetRun();
     state_ = GameState::Welcome;
 }
+
