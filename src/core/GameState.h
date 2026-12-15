@@ -4,9 +4,11 @@
 enum class GameState
 {
     Welcome,
+    LevelSelect,
     Playing,
     Paused,
     LevelComplete,
     GameOver,
     Victory
 };
+
