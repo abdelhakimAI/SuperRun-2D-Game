@@ -19,11 +19,13 @@ public:
     bool welcomePlayHit(sf::Vector2i position, sf::Vector2u windowSize) const;
     bool welcomeQuitHit(sf::Vector2i position, sf::Vector2u windowSize) const;
     int levelSelectHit(sf::Vector2i position, sf::Vector2u windowSize) const;
+    int gameOverButtonAt(sf::Vector2i position, sf::Vector2u windowSize) const;
 
 private:
     void drawBackground(sf::RenderTarget& target, int levelId = 0) const;
     void drawWelcome(sf::RenderTarget& target) const;
     void drawLevelSelect(sf::RenderTarget& target, int selectedLevel) const;
+    void drawGameOver(sf::RenderTarget& target, const RunData& runData) const;
     void drawSceneCard(sf::RenderTarget& target,
                        sf::FloatRect card,
                        int levelId,
