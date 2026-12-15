@@ -14,11 +14,16 @@ class UIManager
 public:
     UIManager();
 
-    void draw(sf::RenderTarget& target, const RunData& runData, GameState state) const;
+    void draw(sf::RenderTarget& target, const RunData& runData, GameState state,
+              int selectedLevel = 1) const;
+    bool welcomePlayHit(sf::Vector2i position, sf::Vector2u windowSize) const;
+    bool welcomeQuitHit(sf::Vector2i position, sf::Vector2u windowSize) const;
+    int levelSelectHit(sf::Vector2i position, sf::Vector2u windowSize) const;
 
 private:
     void drawBackground(sf::RenderTarget& target, int levelId = 0) const;
     void drawWelcome(sf::RenderTarget& target) const;
+    void drawLevelSelect(sf::RenderTarget& target, int selectedLevel) const;
     void drawSceneCard(sf::RenderTarget& target,
                        sf::FloatRect card,
                        int levelId,
