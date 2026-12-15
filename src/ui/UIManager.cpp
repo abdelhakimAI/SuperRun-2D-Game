@@ -125,11 +125,18 @@ UIManager::UIManager()
     }
 }
 
-void UIManager::draw(sf::RenderTarget& target, const RunData& runData, GameState state) const
+void UIManager::draw(sf::RenderTarget& target, const RunData& runData, GameState state,
+                     int selectedLevel) const
 {
     if (state == GameState::Welcome)
     {
         drawWelcome(target);
+        return;
+    }
+
+    if (state == GameState::LevelSelect)
+    {
+        drawLevelSelect(target, selectedLevel);
         return;
     }
 
@@ -146,11 +153,11 @@ void UIManager::draw(sf::RenderTarget& target, const RunData& runData, GameState
         sf::RectangleShape veil({static_cast<float>(size.x), static_cast<float>(size.y)});
         veil.setFillColor(sf::Color(12, 25, 47, 102));
         target.draw(veil);
-        drawCard(target, "PAUSED", {
-            "Take a breath. Your world is waiting.",
-            "ENTER / ESC / P     Resume the run",
-            "R     Restart from the beginning",
-            "M     Return to your world map"
+        drawCard(target, "PAUSE", {
+            "Le monde attend ton retour.",
+            "ENTRÉE / ÉCHAP / P     Reprendre",
+            "R     Recommencer la partie",
+            "M     Retour à l'accueil"
         }, sf::Color(126, 231, 213));
         for (int i = 0; i < 9; ++i)
         {
@@ -170,6 +177,9 @@ void UIManager::draw(sf::RenderTarget& target, const RunData& runData, GameState
         case GameState::Welcome:
             break;
 
+        case GameState::LevelSelect:
+            break;
+
         case GameState::Playing:
             break;
 
@@ -177,32 +187,32 @@ void UIManager::draw(sf::RenderTarget& target, const RunData& runData, GameState
             break;
 
         case GameState::LevelComplete:
-            drawCard(target, runData.currentLevel == 3 ? "FINAL STAGE CLEARED" : "WORLD CLEARED", {
-                runData.currentLevel == 1 ? "Paris is behind you. The desert calls."
-                : runData.currentLevel == 2 ? "The dunes are behind you. Fuji awaits."
-                                            : "You crossed every world in the journey.",
-                "Score: " + std::to_string(runData.score),
-                "Lives remaining: " + std::to_string(runData.lives),
-                runData.currentLevel == 3 ? "PRESS ENTER TO CELEBRATE" : "PRESS ENTER TO CONTINUE"
+            drawCard(target, runData.currentLevel == 3 ? "ÉTAPE FINALE TERMINÉE" : "NIVEAU TERMINÉ", {
+                runData.currentLevel == 1 ? "Paris derrière toi. Le désert t'attend."
+                : runData.currentLevel == 2 ? "Les dunes s'effacent. Fuji t'appelle."
+                                            : "Tu as traversé tous les mondes !",
+                "Score : " + std::to_string(runData.score),
+                "Vies restantes : " + std::to_string(runData.lives),
+                runData.currentLevel == 3 ? "ENTRÉE POUR CÉLÉBRER" : "ENTRÉE POUR CONTINUER"
             }, sf::Color(126, 231, 213));
             break;
 
         case GameState::GameOver:
-            drawCard(target, "EVERY RUN HAS A NEXT TIME", {
-                "Your journey ended in world " + std::to_string(runData.currentLevel) + ".",
-                "Final score: " + std::to_string(runData.score),
-                "ENTER / R     Start a fresh journey",
-                "M     Return to the world map"
+            drawCard(target, "À LA PROCHAINE AVENTURE !", {
+                "Ton voyage s'arrête au niveau " + std::to_string(runData.currentLevel) + ".",
+                "Score final : " + std::to_string(runData.score),
+                "ENTRÉE / R     Recommencer l'aventure",
+                "M     Retour à l'accueil"
             }, sf::Color(255, 150, 155));
             break;
 
         case GameState::Victory:
-            drawCard(target, "THE WORLD IS YOURS", {
-                "Paris. The desert. Mount Fuji. You did it.",
-                "Final score: " + std::to_string(runData.score),
-                "Coins collected: " + std::to_string(runData.collectedCoinIds.size()),
-                "ENTER / M     Return to the world map",
-                "R     Begin another world tour"
+            drawCard(target, "LE MONDE EST À TOI !", {
+                "Paris, le désert, le mont Fuji : bravo !",
+                "Score final : " + std::to_string(runData.score),
+                "Pièces récoltées : " + std::to_string(runData.collectedCoinIds.size()),
+                "ENTRÉE / M     Retour à l'accueil",
+                "R     Repartir à l'aventure"
             }, sf::Color(255, 217, 126));
             break;
     }
@@ -261,55 +271,211 @@ void UIManager::drawWelcome(sf::RenderTarget& target) const
     const auto size = target.getSize();
     const float width = static_cast<float>(size.x);
     const float height = static_cast<float>(size.y);
-
-    if (fontLoaded_)
-    {
-        centerText(target, font_, "SUPERRUN", width * 0.5F, 31.0F, 46,
-                   sf::Color(255, 242, 217));
-        centerText(target, font_, "THREE WORLDS. ONE UNFORGETTABLE RUN.",
-                   width * 0.5F, 91.0F, 17, sf::Color(155, 221, 226));
-    }
-
-    const float side = std::max(30.0F, width * 0.075F);
-    const float gap = 20.0F;
-    const float cardWidth = (width - 2.0F * side - 2.0F * gap) / 3.0F;
-    const float cardHeight = std::min(282.0F, height * 0.42F);
+    const float scale = std::min(width / 1280.0F, height / 720.0F);
     const float time = WorldVisuals::animationTime();
-    const float cardY = 144.0F;
-    drawSceneCard(target, sf::FloatRect({side, cardY + std::sin(time * 3.0F) * 4.0F}, {cardWidth, cardHeight}),
-                  1, "PARIS RUN", "THE CITY OF LIGHTS");
-    drawSceneCard(target, sf::FloatRect({side + cardWidth + gap, cardY + std::sin(time * 3.0F + 1.5F) * 4.0F},
-                                        {cardWidth, cardHeight}),
-                  2, "DESERT DASH", "ACROSS THE GOLDEN DUNES");
-    drawSceneCard(target, sf::FloatRect({side + (cardWidth + gap) * 2.0F, cardY + std::sin(time * 3.0F + 3.0F) * 4.0F},
-                                        {cardWidth, cardHeight}),
-                  3, "FUJI FINALE", "A JOURNEY TO THE SUMMIT");
+    const float islandX = width * 0.12F + std::sin(time) * 12.0F * scale;
+    const float islandY = height * 0.23F + std::sin(time * 1.5F) * 8.0F * scale;
+    rounded(target, {islandX - 58.0F * scale, islandY - 24.0F * scale},
+            {116.0F * scale, 35.0F * scale}, 10.0F * scale, sf::Color(52, 137, 220));
+    triangle(target, {{{islandX - 50.0F * scale, islandY + 8.0F * scale},
+                       {islandX + 50.0F * scale, islandY + 8.0F * scale},
+                       {islandX, islandY + 67.0F * scale}}}, sf::Color(123, 91, 72));
+    for (int i = 0; i < 16; ++i)
+    {
+        const float x = std::fmod(i * 113.0F + time * (21.0F + i % 4 * 8.0F), width);
+        const float y = height * (0.12F + (i % 5) * 0.105F) + std::sin(time * 2.0F + i) * 8.0F * scale;
+        const sf::Color cloud(225, 247, 255, 218);
+        circle(target, {x, y}, 13.0F * scale, cloud);
+        circle(target, {x + 15.0F * scale, y - 5.0F * scale}, 17.0F * scale, cloud);
+        circle(target, {x + 32.0F * scale, y}, 12.0F * scale, cloud);
+    }
 
-    const float buttonWidth = std::min(340.0F, width - 60.0F);
-    const float buttonY = cardY + cardHeight + 24.0F + std::sin(time * 3.6F) * 2.0F;
-    rounded(target, {(width - buttonWidth) * 0.5F + 2.0F, buttonY + 5.0F},
-            {buttonWidth, 54.0F}, 27.0F, sf::Color(0, 0, 0, 58));
-    rounded(target, {(width - buttonWidth) * 0.5F, buttonY},
-            {buttonWidth, 54.0F}, 27.0F, sf::Color(255, 197, 83));
-    rounded(target, {(width - buttonWidth) * 0.5F + 4.0F, buttonY + 4.0F},
-            {buttonWidth - 8.0F, 22.0F}, 12.0F, sf::Color(255, 224, 138));
+    // A small fairytale castle gives the title screen a playful pixel-world frame.
+    const float cx = width * 0.93F, cy = height * 0.58F;
+    sf::RectangleShape castle({118.0F * scale, 88.0F * scale});
+    castle.setPosition({cx - 59.0F * scale, cy - 72.0F * scale});
+    castle.setFillColor(sf::Color(221, 226, 220));
+    target.draw(castle);
+    sf::RectangleShape wall({146.0F * scale, 18.0F * scale});
+    wall.setPosition({cx - 73.0F * scale, cy + 2.0F * scale});
+    wall.setFillColor(sf::Color(171, 200, 215));
+    target.draw(wall);
+    for (int i = -1; i <= 1; ++i)
+    {
+        triangle(target, {{{cx + i * 44.0F * scale - 24.0F * scale, cy - 71.0F * scale},
+                           {cx + i * 44.0F * scale, cy - 112.0F * scale},
+                           {cx + i * 44.0F * scale + 24.0F * scale, cy - 71.0F * scale}}},
+                 sf::Color(206, 65, 81));
+    }
+
+    const sf::Vector2f panel(width * 0.32F, height * 0.07F);
+    const sf::Vector2f panelSize(width * 0.64F, height * 0.80F);
+    rounded(target, {panel.x - 8.0F * scale, panel.y + 9.0F * scale},
+            {panelSize.x + 16.0F * scale, panelSize.y + 8.0F * scale},
+            25.0F * scale, sf::Color(5, 26, 76, 205));
+    rounded(target, panel, panelSize, 24.0F * scale, sf::Color(5, 57, 128, 248));
+    rounded(target, {panel.x + 7.0F * scale, panel.y + 7.0F * scale},
+            {panelSize.x - 14.0F * scale, panelSize.y - 14.0F * scale},
+            19.0F * scale, sf::Color(12, 89, 167));
+    rounded(target, {panel.x + 14.0F * scale, panel.y + 13.0F * scale},
+            {panelSize.x - 28.0F * scale, 4.0F * scale}, 2.0F * scale,
+            sf::Color(112, 222, 255));
+
     if (fontLoaded_)
     {
-        centerText(target, font_, "PRESS ENTER TO START", width * 0.5F,
-                   buttonY + 14.0F, 20, sf::Color(77, 55, 55));
-        centerText(target, font_, "SPACE / UP  JUMP     •     DOWN / S  SLIDE     •     ESC / P  PAUSE",
-                   width * 0.5F, buttonY + 75.0F, 16,
-                   sf::Color(232, 241, 245));
-        centerText(target, font_, "Collect coins  •  stomp enemies from above  •  reach the exit",
-                   width * 0.5F, buttonY + 105.0F, 14,
-                   sf::Color(160, 195, 207));
+        const unsigned int titleSize = static_cast<unsigned int>(std::max(22.0F, 68.0F * scale));
+        centerText(target, font_, "SUPERRUN", width * 0.64F + 2.0F * scale,
+                   panel.y + 31.0F * scale, titleSize, sf::Color(62, 36, 24));
+        centerText(target, font_, "SUPERRUN", width * 0.64F,
+                   panel.y + 27.0F * scale, titleSize, sf::Color(255, 189, 35));
+        centerText(target, font_, "UNE AVENTURE PIXEL ART", width * 0.64F,
+                   panel.y + 112.0F * scale, static_cast<unsigned int>(21.0F * scale),
+                   sf::Color(243, 248, 255));
     }
+
+    const float buttonWidth = panelSize.x * 0.65F;
+    const float buttonX = panel.x + (panelSize.x - buttonWidth) * 0.5F;
+    const float buttonHeight = 68.0F * scale;
+    const auto drawMenuButton = [&](float y, sf::Color fill, sf::Color trim, const std::string& label)
+    {
+        rounded(target, {buttonX + 3.0F * scale, y + 7.0F * scale},
+                {buttonWidth, buttonHeight}, 13.0F * scale, sf::Color(0, 15, 41, 190));
+        rounded(target, {buttonX, y}, {buttonWidth, buttonHeight}, 13.0F * scale, trim);
+        rounded(target, {buttonX + 4.0F * scale, y + 4.0F * scale},
+                {buttonWidth - 8.0F * scale, buttonHeight - 8.0F * scale},
+                10.0F * scale, fill);
+        rounded(target, {buttonX + 12.0F * scale, y + 7.0F * scale},
+                {buttonWidth - 24.0F * scale, 4.0F * scale}, 2.0F * scale,
+                sf::Color(255, 255, 255, 100));
+        if (fontLoaded_)
+            centerText(target, font_, label, width * 0.64F, y + 13.0F * scale,
+                       static_cast<unsigned int>(30.0F * scale), sf::Color::White);
+    };
+    drawMenuButton(panel.y + 250.0F * scale + std::sin(time * 4.0F) * 2.0F * scale,
+                   sf::Color(39, 207, 62), sf::Color(173, 255, 144), "JOUER");
+    drawMenuButton(panel.y + 365.0F * scale, sf::Color(225, 31, 54),
+                   sf::Color(255, 143, 144), "QUITTER");
+
+    const float groundY = height * 0.88F;
+    sf::RectangleShape ground({width, height * 0.12F});
+    ground.setPosition({0.0F, groundY});
+    ground.setFillColor(sf::Color(42, 151, 76));
+    target.draw(ground);
+    sf::RectangleShape grass({width, 11.0F * scale});
+    grass.setPosition({0.0F, groundY});
+    grass.setFillColor(sf::Color(111, 228, 94));
+    target.draw(grass);
+    WorldVisuals::drawRunner(target, {width * 0.15F, groundY - 151.0F * scale},
+                             112.0F * scale, 151.0F * scale, true, false, false, false);
+
+    rounded(target, {width * 0.18F, height * 0.925F}, {width * 0.64F, 46.0F * scale},
+            9.0F * scale, sf::Color(4, 53, 125, 239));
+    rounded(target, {width * 0.18F + 4.0F * scale, height * 0.925F + 4.0F * scale},
+            {width * 0.64F - 8.0F * scale, 3.0F * scale}, 1.5F * scale,
+            sf::Color(112, 224, 255));
+    if (fontLoaded_)
+        centerText(target, font_, "ESPACE : SAUTER    •    BAS : GLISSER    •    ÉCHAP : PAUSE",
+                   width * 0.50F, height * 0.94F,
+                   static_cast<unsigned int>(15.0F * scale), sf::Color(244, 249, 255));
+}
+
+void UIManager::drawLevelSelect(sf::RenderTarget& target, int selectedLevel) const
+{
+    drawBackground(target, 1);
+    const auto size = target.getSize();
+    const float width = static_cast<float>(size.x), height = static_cast<float>(size.y);
+    const float scale = std::min(width / 1280.0F, height / 720.0F);
+    const float time = WorldVisuals::animationTime();
+    sf::RectangleShape veil({width, height});
+    veil.setFillColor(sf::Color(4, 25, 66, 184));
+    target.draw(veil);
+    for (int i = 0; i < 12; ++i)
+    {
+        const float x = std::fmod(i * 127.0F + time * (17.0F + i % 3 * 8.0F), width);
+        const float y = height * (0.15F + (i % 4) * 0.15F) + std::sin(time * 2.5F + i) * 6.0F * scale;
+        circle(target, {x, y}, (2.5F + i % 3) * scale, sf::Color(116, 212, 255, 130));
+    }
+    if (fontLoaded_)
+    {
+        centerText(target, font_, "CHOISIS TON NIVEAU", width * 0.5F,
+                   height * 0.075F, static_cast<unsigned int>(42.0F * scale), sf::Color(255, 191, 43));
+        rounded(target, {width * 0.17F, height * 0.16F}, {width * 0.16F, 4.0F * scale}, 2.0F * scale,
+                sf::Color(255, 187, 41));
+        rounded(target, {width * 0.67F, height * 0.16F}, {width * 0.16F, 4.0F * scale}, 2.0F * scale,
+                sf::Color(255, 187, 41));
+        centerText(target, font_, "Choisis ton prochain défi", width * 0.5F,
+                   height * 0.195F, static_cast<unsigned int>(17.0F * scale), sf::Color(211, 229, 255));
+    }
+    const float gap = width * 0.025F, cardWidth = width * 0.27F, cardHeight = height * 0.40F;
+    const float startX = (width - cardWidth * 3.0F - gap * 2.0F) * 0.5F, cardY = height * 0.30F;
+    const std::array<const char*, 3> titles{"NIVEAU 1", "NIVEAU 2", "NIVEAU 3"};
+    const std::array<const char*, 3> subtitles{
+        "PARIS  •  FACILE", "DÉSERT  •  MOYEN", "FUJI  •  DIFFICILE"};
+    for (int level = 1; level <= 3; ++level)
+    {
+        const float x = startX + (level - 1) * (cardWidth + gap);
+        const float bob = std::sin(time * 2.6F + level * 0.8F) * 3.0F * scale;
+        const sf::FloatRect card({x, cardY + bob}, {cardWidth, cardHeight});
+        if (level == selectedLevel)
+            rounded(target, {card.position.x - 5.0F * scale, card.position.y - 5.0F * scale},
+                    {card.size.x + 10.0F * scale, card.size.y + 10.0F * scale},
+                    13.0F * scale, sf::Color(102, 218, 255));
+        drawSceneCard(target, card, level, titles[level - 1], subtitles[level - 1]);
+    }
+    const float bw = width * 0.23F, by = height * 0.82F;
+    rounded(target, {width * 0.5F - bw * 0.5F + 3.0F * scale, by + 5.0F * scale},
+            {bw, 58.0F * scale}, 10.0F * scale, sf::Color(0, 15, 42, 190));
+    rounded(target, {width * 0.5F - bw * 0.5F, by}, {bw, 58.0F * scale},
+            10.0F * scale, sf::Color(56, 137, 228));
+    if (fontLoaded_)
+    {
+        centerText(target, font_, "RETOUR", width * 0.5F, by + 14.0F * scale,
+                   static_cast<unsigned int>(21.0F * scale), sf::Color::White);
+        centerText(target, font_, "←  →  CHOISIR     •     ENTRÉE  JOUER     •     ÉCHAP  RETOUR",
+                   width * 0.5F, height * 0.925F, static_cast<unsigned int>(15.0F * scale),
+                   sf::Color(218, 234, 255));
+    }
+}
+
+bool UIManager::welcomePlayHit(sf::Vector2i position, sf::Vector2u windowSize) const
+{
+    const float x = static_cast<float>(position.x) * 1280.0F / windowSize.x;
+    const float y = static_cast<float>(position.y) * 720.0F / windowSize.y;
+    return x >= 540.0F && x <= 1080.0F && y >= 315.0F && y <= 395.0F;
+}
+
+bool UIManager::welcomeQuitHit(sf::Vector2i position, sf::Vector2u windowSize) const
+{
+    const float x = static_cast<float>(position.x) * 1280.0F / windowSize.x;
+    const float y = static_cast<float>(position.y) * 720.0F / windowSize.y;
+    return x >= 540.0F && x <= 1080.0F && y >= 425.0F && y <= 510.0F;
+}
+
+int UIManager::levelSelectHit(sf::Vector2i position, sf::Vector2u windowSize) const
+{
+    const float x = static_cast<float>(position.x) * 1280.0F / windowSize.x;
+    const float y = static_cast<float>(position.y) * 720.0F / windowSize.y;
+    constexpr float gap = 32.0F, cardWidth = 345.6F;
+    const float startX = (1280.0F - cardWidth * 3.0F - gap * 2.0F) * 0.5F;
+    if (y >= 215.0F && y <= 535.0F)
+    {
+        for (int level = 1; level <= 3; ++level)
+        {
+            const float left = startX + (level - 1) * (cardWidth + gap);
+            if (x >= left && x <= left + cardWidth)
+                return level;
+        }
+    }
+    if (x >= 492.0F && x <= 788.0F && y >= 590.0F && y <= 655.0F)
+        return -1;
+    return 0;
 }
 
 void UIManager::drawSceneCard(sf::RenderTarget& target, sf::FloatRect card,
                               int levelId, const std::string& title,
                               const std::string& subtitle) const
 {
+    const float textScale = std::min(1.0F, card.size.x / 320.0F);
     rounded(target, {card.position.x + 3.0F, card.position.y + 7.0F},
             card.size, 18.0F, sf::Color(0, 0, 0, 65));
     rounded(target, card.position, card.size, 18.0F,
@@ -419,10 +585,12 @@ void UIManager::drawSceneCard(sf::RenderTarget& target, sf::FloatRect card,
     footer.setPosition({origin.x, footerY});
     footer.setFillColor(sf::Color(251, 249, 239));
     target.draw(footer);
-    drawText(target, title, {card.position.x + 20.0F, footerY + 11.0F},
-             21, sf::Color(41, 58, 76));
-    drawText(target, subtitle, {card.position.x + 20.0F, footerY + 42.0F},
-             12, sf::Color(104, 125, 139));
+    drawText(target, title, {card.position.x + 20.0F * textScale,
+                             footerY + 11.0F * textScale},
+             static_cast<unsigned int>(21.0F * textScale), sf::Color(41, 58, 76));
+    drawText(target, subtitle, {card.position.x + 20.0F * textScale,
+                                footerY + 42.0F * textScale},
+             static_cast<unsigned int>(12.0F * textScale), sf::Color(104, 125, 139));
 }
 
 void UIManager::drawText(sf::RenderTarget& target,
@@ -533,17 +701,17 @@ void UIManager::drawHud(sf::RenderTarget& target, const RunData& runData) const
                            levelBadge.position.y + 8.0F});
         target.draw(stage);
         drawText(target, runData.currentLevel == 1 ? "PARIS"
-                               : runData.currentLevel == 2 ? "EGYPT" : "JAPAN",
+                               : runData.currentLevel == 2 ? "DÉSERT" : "FUJI",
                  {left + 66.0F * scale, top + 17.0F}, 16,
                  sf::Color(249, 250, 245));
-        drawText(target, "WORLD " + std::to_string(runData.currentLevel),
+        drawText(target, "MONDE " + std::to_string(runData.currentLevel),
                  {left + 66.0F * scale, top + 36.0F}, 10,
                  sf::Color(160, 194, 206));
     }
 
     const float lifeStart = left + levelWidth + 25.0F;
     if (fontLoaded_)
-        drawText(target, "LIVES", {lifeStart, top + 18.0F}, 12,
+        drawText(target, "VIES", {lifeStart, top + 18.0F}, 12,
                  sf::Color(183, 204, 215));
     for (int i = 0; i < 3; ++i)
     {
