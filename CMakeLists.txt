@@ -32,6 +32,7 @@ set(SUPERRUN_MODULE_SOURCES
     src/entities/Exit.cpp
     src/systems/CollisionManager.cpp
     src/world/Background.cpp
+    src/world/Visuals.cpp
     src/world/Level.cpp
     src/world/LevelData.cpp
     src/world/LevelManager.cpp
@@ -102,6 +103,7 @@ if(BUILD_TESTING)
     add_executable(SuperRunLevelTests
         tests/LevelTests.cpp
         src/world/Background.cpp
+        src/world/Visuals.cpp
         src/world/Level.cpp
         src/world/LevelData.cpp
         src/world/LevelManager.cpp
@@ -137,3 +139,4 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME GameFlowTests COMMAND SuperRunGameFlowTests)
 endif()
+
