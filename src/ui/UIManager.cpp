@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -78,112 +77,12 @@ void centerText(sf::RenderTarget& target, const sf::Font& font,
                 const std::string& value, float centerX, float y,
                 unsigned int size, sf::Color color)
 {
-    sf::Text text(font, value, size);
+    const sf::String unicode = sf::String::fromUtf8(value.begin(), value.end());
+    sf::Text text(font, unicode, size);
     text.setFillColor(color);
     const sf::FloatRect bounds = text.getLocalBounds();
     text.setPosition({centerX - bounds.size.x * 0.5F - bounds.position.x, y});
     target.draw(text);
-}
-
-std::array<std::uint8_t, 7> pixelGlyph(char character)
-{
-    switch (static_cast<char>(std::toupper(static_cast<unsigned char>(character))))
-    {
-        case 'A': return {14, 17, 17, 31, 17, 17, 17};
-        case 'B': return {30, 17, 17, 30, 17, 17, 30};
-        case 'C': return {14, 17, 16, 16, 16, 17, 14};
-        case 'D': return {30, 17, 17, 17, 17, 17, 30};
-        case 'E': return {31, 16, 16, 30, 16, 16, 31};
-        case 'F': return {31, 16, 16, 30, 16, 16, 16};
-        case 'G': return {14, 17, 16, 23, 17, 17, 15};
-        case 'H': return {17, 17, 17, 31, 17, 17, 17};
-        case 'I': return {14, 4, 4, 4, 4, 4, 14};
-        case 'J': return {7, 2, 2, 2, 18, 18, 12};
-        case 'K': return {17, 18, 20, 24, 20, 18, 17};
-        case 'L': return {16, 16, 16, 16, 16, 16, 31};
-        case 'M': return {17, 27, 21, 21, 17, 17, 17};
-        case 'N': return {17, 25, 21, 19, 17, 17, 17};
-        case 'O': return {14, 17, 17, 17, 17, 17, 14};
-        case 'P': return {30, 17, 17, 30, 16, 16, 16};
-        case 'Q': return {14, 17, 17, 17, 21, 18, 13};
-        case 'R': return {30, 17, 17, 30, 20, 18, 17};
-        case 'S': return {15, 16, 16, 14, 1, 1, 30};
-        case 'T': return {31, 4, 4, 4, 4, 4, 4};
-        case 'U': return {17, 17, 17, 17, 17, 17, 14};
-        case 'V': return {17, 17, 17, 17, 17, 10, 4};
-        case 'W': return {17, 17, 17, 21, 21, 21, 10};
-        case 'X': return {17, 17, 10, 4, 10, 17, 17};
-        case 'Y': return {17, 17, 10, 4, 4, 4, 4};
-        case 'Z': return {31, 1, 2, 4, 8, 16, 31};
-        case '0': return {14, 17, 19, 21, 25, 17, 14};
-        case '1': return {4, 12, 4, 4, 4, 4, 14};
-        case '2': return {14, 17, 1, 2, 4, 8, 31};
-        case '3': return {30, 1, 1, 14, 1, 1, 30};
-        case '4': return {2, 6, 10, 18, 31, 2, 2};
-        case '5': return {31, 16, 16, 30, 1, 1, 30};
-        case '6': return {14, 16, 16, 30, 17, 17, 14};
-        case '7': return {31, 1, 2, 4, 8, 8, 8};
-        case '8': return {14, 17, 17, 14, 17, 17, 14};
-        case '9': return {14, 17, 17, 15, 1, 1, 14};
-        case ':': return {0, 4, 4, 0, 4, 4, 0};
-        case '-': return {0, 0, 0, 31, 0, 0, 0};
-        case '.': return {0, 0, 0, 0, 0, 12, 12};
-        case '!': return {4, 4, 4, 4, 4, 0, 4};
-        default: return {};
-    }
-}
-
-void pixelText(sf::RenderTarget& target, const std::string& value,
-               float centerX, float y, float cell, sf::Color color)
-{
-    if (cell <= 0.0F)
-        return;
-
-    std::string text = value;
-    const std::array<std::pair<const char*, const char*>, 5> accents{{
-        {"É", "E"}, {"È", "E"}, {"Ê", "E"}, {"À", "A"}, {"Ç", "C"}}};
-    for (const auto& accent : accents)
-    {
-        std::size_t position = 0;
-        while ((position = text.find(accent.first, position)) != std::string::npos)
-        {
-            text.replace(position, std::char_traits<char>::length(accent.first), accent.second);
-            ++position;
-        }
-    }
-    std::size_t bullet = 0;
-    while ((bullet = text.find(" • ", bullet)) != std::string::npos)
-        text.replace(bullet, std::char_traits<char>::length(" • "), " - ");
-
-    float units = 0.0F;
-    for (char character : text)
-        units += character == ' ' ? 4.0F : 6.0F;
-    if (!text.empty())
-        units -= 1.0F;
-    float x = centerX - units * cell * 0.5F;
-
-    sf::RectangleShape pixel({cell, cell});
-    pixel.setFillColor(color);
-    for (char character : text)
-    {
-        if (character == ' ')
-        {
-            x += 4.0F * cell;
-            continue;
-        }
-        const auto rows = pixelGlyph(character);
-        for (std::size_t row = 0; row < rows.size(); ++row)
-        {
-            for (int column = 0; column < 5; ++column)
-            {
-                if ((rows[row] & (1U << (4 - column))) == 0)
-                    continue;
-                pixel.setPosition({x + column * cell, y + row * cell});
-                target.draw(pixel);
-            }
-        }
-        x += 6.0F * cell;
-    }
 }
 
 void heart(sf::RenderTarget& target, sf::Vector2f position, float size,
@@ -208,9 +107,11 @@ void travelCoin(sf::RenderTarget& target, sf::Vector2f center, float radius)
 
 UIManager::UIManager()
 {
-    const std::array<std::filesystem::path, 5> candidates{
+    const std::array<std::filesystem::path, 7> candidates{
         "assets/fonts/SuperRun.ttf",
+        "C:/Windows/Fonts/segoeuib.ttf",
         "C:/Windows/Fonts/arial.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
         "/System/Library/Fonts/Supplemental/Arial.ttf"
@@ -300,12 +201,7 @@ void UIManager::draw(sf::RenderTarget& target, const RunData& runData, GameState
             break;
 
         case GameState::GameOver:
-            drawCard(target, "À LA PROCHAINE AVENTURE !", {
-                "Ton voyage s'arrête au niveau " + std::to_string(runData.currentLevel) + ".",
-                "Score final : " + std::to_string(runData.score),
-                "ENTRÉE / R     Recommencer l'aventure",
-                "M     Retour à l'accueil"
-            }, sf::Color(255, 150, 155));
+            drawGameOver(target, runData);
             break;
 
         case GameState::Victory:
@@ -423,12 +319,18 @@ void UIManager::drawWelcome(sf::RenderTarget& target) const
             {panelSize.x - 28.0F * scale, 4.0F * scale}, 2.0F * scale,
             sf::Color(112, 222, 255));
 
-    pixelText(target, "SUPERRUN", width * 0.64F + 2.0F * scale,
-              panel.y + 25.0F * scale, 7.5F * scale, sf::Color(62, 36, 24));
-    pixelText(target, "SUPERRUN", width * 0.64F, panel.y + 21.0F * scale,
-              7.5F * scale, sf::Color(255, 189, 35));
-    pixelText(target, "UNE AVENTURE PIXEL ART", width * 0.64F,
-              panel.y + 105.0F * scale, 2.2F * scale, sf::Color(243, 248, 255));
+    if (fontLoaded_)
+    {
+        centerText(target, font_, "SUPERRUN", width * 0.64F + 2.0F * scale,
+                   panel.y + 24.0F * scale, static_cast<unsigned int>(69.0F * scale),
+                   sf::Color(62, 36, 24));
+        centerText(target, font_, "SUPERRUN", width * 0.64F,
+                   panel.y + 18.0F * scale, static_cast<unsigned int>(69.0F * scale),
+                   sf::Color(255, 189, 35));
+        centerText(target, font_, "UNE AVENTURE 2D", width * 0.64F,
+                   panel.y + 105.0F * scale, static_cast<unsigned int>(21.0F * scale),
+                   sf::Color(243, 248, 255));
+    }
 
     const float buttonWidth = panelSize.x * 0.65F;
     const float buttonX = panel.x + (panelSize.x - buttonWidth) * 0.5F;
@@ -444,8 +346,9 @@ void UIManager::drawWelcome(sf::RenderTarget& target) const
         rounded(target, {buttonX + 12.0F * scale, y + 7.0F * scale},
                 {buttonWidth - 24.0F * scale, 4.0F * scale}, 2.0F * scale,
                 sf::Color(255, 255, 255, 100));
-        pixelText(target, label, width * 0.64F,
-                  y + 18.0F * scale, 4.6F * scale, sf::Color::White);
+        if (fontLoaded_)
+            centerText(target, font_, label, width * 0.64F, y + 13.0F * scale,
+                       static_cast<unsigned int>(30.0F * scale), sf::Color::White);
     };
     drawMenuButton(panel.y + 250.0F * scale + std::sin(time * 4.0F) * 2.0F * scale,
                    sf::Color(39, 207, 62), sf::Color(173, 255, 144), "JOUER");
@@ -492,8 +395,10 @@ void UIManager::drawLevelSelect(sf::RenderTarget& target, int selectedLevel) con
         circle(target, {x, y}, (2.5F + i % 3) * scale, sf::Color(116, 212, 255, 130));
     }
     {
-        pixelText(target, "CHOISIS TON NIVEAU", width * 0.5F,
-                  height * 0.075F, 4.0F * scale, sf::Color(255, 191, 43));
+        if (fontLoaded_)
+            centerText(target, font_, "CHOISIS TON NIVEAU", width * 0.5F,
+                       height * 0.075F, static_cast<unsigned int>(40.0F * scale),
+                       sf::Color(255, 191, 43));
         rounded(target, {width * 0.17F, height * 0.16F}, {width * 0.16F, 4.0F * scale}, 2.0F * scale,
                 sf::Color(255, 187, 41));
         rounded(target, {width * 0.67F, height * 0.16F}, {width * 0.16F, 4.0F * scale}, 2.0F * scale,
@@ -524,8 +429,11 @@ void UIManager::drawLevelSelect(sf::RenderTarget& target, int selectedLevel) con
         const float tagY = card.position.y + card.size.y - 31.0F * scale;
         rounded(target, {card.position.x + (card.size.x - tagWidth) * 0.5F, tagY},
                 {tagWidth, 23.0F * scale}, 5.0F * scale, difficultyColors[level - 1]);
-        pixelText(target, difficulties[level - 1], card.position.x + card.size.x * 0.5F,
-                  tagY + 4.0F * scale, 1.8F * scale, sf::Color::White);
+        if (fontLoaded_)
+            centerText(target, font_, difficulties[level - 1],
+                       card.position.x + card.size.x * 0.5F,
+                       tagY + 4.0F * scale,
+                       static_cast<unsigned int>(13.0F * scale), sf::Color::White);
     }
     const float bw = width * 0.23F, by = height * 0.82F;
     rounded(target, {width * 0.5F - bw * 0.5F + 3.0F * scale, by + 5.0F * scale},
@@ -533,8 +441,9 @@ void UIManager::drawLevelSelect(sf::RenderTarget& target, int selectedLevel) con
     rounded(target, {width * 0.5F - bw * 0.5F, by}, {bw, 58.0F * scale},
             10.0F * scale, sf::Color(56, 137, 228));
     {
-        pixelText(target, "RETOUR", width * 0.5F, by + 16.0F * scale,
-                  4.0F * scale, sf::Color::White);
+        if (fontLoaded_)
+            centerText(target, font_, "RETOUR", width * 0.5F, by + 14.0F * scale,
+                       static_cast<unsigned int>(21.0F * scale), sf::Color::White);
         if (fontLoaded_)
         {
         centerText(target, font_, "←  →  CHOISIR     •     ENTRÉE  JOUER     •     ÉCHAP  RETOUR",
@@ -542,6 +451,131 @@ void UIManager::drawLevelSelect(sf::RenderTarget& target, int selectedLevel) con
                    sf::Color(218, 234, 255));
         }
     }
+}
+
+void UIManager::drawGameOver(sf::RenderTarget& target, const RunData& runData) const
+{
+    const auto size = target.getSize();
+    const float width = static_cast<float>(size.x);
+    const float height = static_cast<float>(size.y);
+    const float scale = std::min(width / 1280.0F, height / 720.0F);
+
+    sf::RectangleShape veil({width, height});
+    veil.setFillColor(sf::Color(9, 18, 37, 92));
+    target.draw(veil);
+    circle(target, {width * 0.145F, height * 0.60F}, width * 0.16F,
+           sf::Color(255, 185, 111, 48));
+    WorldVisuals::drawRunner(target, {width * 0.035F, height * 0.43F},
+                             width * 0.19F, height * 0.39F, true, false, false, false);
+
+    const sf::Vector2f panelPosition(width * 0.225F, height * 0.12F);
+    const sf::Vector2f panelSize(width * 0.745F, height * 0.76F);
+    rounded(target, {panelPosition.x + 5.0F * scale, panelPosition.y + 9.0F * scale},
+            panelSize, 26.0F * scale, sf::Color(1, 12, 29, 170));
+    rounded(target, panelPosition, panelSize, 24.0F * scale,
+            sf::Color(13, 31, 55, 244));
+    rounded(target, {panelPosition.x + 12.0F * scale,
+                     panelPosition.y + 12.0F * scale},
+            {panelSize.x - 24.0F * scale, 5.0F * scale}, 2.5F * scale,
+            sf::Color(255, 119, 145));
+
+    if (fontLoaded_)
+    {
+        centerText(target, font_, "PARTIE TERMINÉE", width * 0.60F,
+                   panelPosition.y + 35.0F * scale,
+                   static_cast<unsigned int>(39.0F * scale), sf::Color(255, 132, 153));
+        centerText(target, font_, "Une dernière pause, puis un nouveau départ !",
+                   width * 0.60F, panelPosition.y + 89.0F * scale,
+                   static_cast<unsigned int>(17.0F * scale), sf::Color(204, 222, 239));
+    }
+
+    const float statsX = panelPosition.x + panelSize.x * 0.055F;
+    const float statsY = panelPosition.y + panelSize.y * 0.30F;
+    const float statGap = panelSize.x * 0.025F;
+    const float statWidth = (panelSize.x - 2.0F * statsX + 2.0F * panelPosition.x - 2.0F * statGap) / 3.0F;
+    const float statHeight = panelSize.y * 0.25F;
+    const std::array<std::string, 3> labels{"SCORE FINAL", "NIVEAU ATTEINT", "PIÈCES RÉCOLTÉES"};
+    const std::array<std::string, 3> values{
+        std::to_string(runData.score),
+        std::to_string(runData.currentLevel),
+        std::to_string(runData.collectedCoinIds.size())};
+    const std::array<sf::Color, 3> accents{
+        sf::Color(84, 215, 190), sf::Color(102, 173, 255), sf::Color(255, 196, 93)};
+
+    for (std::size_t i = 0; i < labels.size(); ++i)
+    {
+        const float x = statsX + i * (statWidth + statGap);
+        rounded(target, {x, statsY}, {statWidth, statHeight}, 15.0F * scale,
+                sf::Color(25, 49, 77, 245));
+        rounded(target, {x + 13.0F * scale, statsY + 12.0F * scale},
+                {statWidth - 26.0F * scale, 4.0F * scale}, 2.0F * scale, accents[i]);
+        if (fontLoaded_)
+        {
+            centerText(target, font_, labels[i], x + statWidth * 0.5F,
+                       statsY + 36.0F * scale,
+                       static_cast<unsigned int>(13.0F * scale),
+                       sf::Color(183, 202, 222));
+            centerText(target, font_, values[i], x + statWidth * 0.5F,
+                       statsY + 66.0F * scale,
+                       static_cast<unsigned int>(33.0F * scale), accents[i]);
+        }
+    }
+
+    const float buttonGap = panelSize.x * 0.04F;
+    const float buttonWidth = panelSize.x * 0.37F;
+    const float buttonHeight = panelSize.y * 0.13F;
+    const float buttonY = panelPosition.y + panelSize.y * 0.65F;
+    const float firstButtonX = panelPosition.x + panelSize.x * 0.09F;
+    const auto button = [&](float x, sf::Color color, const std::string& label)
+    {
+        rounded(target, {x + 2.0F * scale, buttonY + 6.0F * scale},
+                {buttonWidth, buttonHeight}, 13.0F * scale,
+                sf::Color(0, 10, 28, 165));
+        rounded(target, {x, buttonY}, {buttonWidth, buttonHeight},
+                13.0F * scale, color);
+        rounded(target, {x + 6.0F * scale, buttonY + 5.0F * scale},
+                {buttonWidth - 12.0F * scale, 4.0F * scale},
+                2.0F * scale, sf::Color(255, 255, 255, 85));
+        if (fontLoaded_)
+            centerText(target, font_, label, x + buttonWidth * 0.5F,
+                       buttonY + 17.0F * scale,
+                       static_cast<unsigned int>(20.0F * scale), sf::Color::White);
+    };
+    button(firstButtonX, sf::Color(34, 185, 135), "REJOUER");
+    button(firstButtonX + buttonWidth + buttonGap,
+           sf::Color(58, 117, 218), "MENU PRINCIPAL");
+
+    if (fontLoaded_)
+        centerText(target, font_, "Choisis une option pour continuer",
+                   panelPosition.x + panelSize.x * 0.5F,
+                   panelPosition.y + panelSize.y * 0.84F,
+                   static_cast<unsigned int>(14.0F * scale), sf::Color(179, 203, 225));
+}
+
+int UIManager::gameOverButtonAt(sf::Vector2i position, sf::Vector2u windowSize) const
+{
+    const float x = static_cast<float>(position.x) * 1280.0F /
+                    static_cast<float>(windowSize.x);
+    const float y = static_cast<float>(position.y) * 720.0F /
+                    static_cast<float>(windowSize.y);
+    constexpr float panelX = 288.0F;
+    constexpr float panelWidth = 953.6F;
+    constexpr float panelY = 86.4F;
+    constexpr float panelHeight = 547.2F;
+    constexpr float buttonWidth = panelWidth * 0.37F;
+    constexpr float buttonGap = panelWidth * 0.04F;
+    const float firstButtonX = panelX + panelWidth * 0.09F;
+    const float buttonY = panelY + panelHeight * 0.65F;
+    const float buttonHeight = panelHeight * 0.13F;
+    if (y >= buttonY - 4.0F && y <= buttonY + buttonHeight + 4.0F)
+    {
+        if (x >= firstButtonX - 4.0F && x <= firstButtonX + buttonWidth + 4.0F)
+            return 1;
+        const float secondButtonX = firstButtonX + buttonWidth + buttonGap;
+        if (x >= secondButtonX - 4.0F && x <= secondButtonX + buttonWidth + 4.0F)
+            return 2;
+    }
+    return 0;
 }
 
 bool UIManager::welcomePlayHit(sf::Vector2i position, sf::Vector2u windowSize) const
@@ -692,10 +726,15 @@ void UIManager::drawSceneCard(sf::RenderTarget& target, sf::FloatRect card,
     footer.setPosition({origin.x, footerY});
     footer.setFillColor(sf::Color(251, 249, 239));
     target.draw(footer);
-    pixelText(target, title, card.position.x + card.size.x * 0.5F,
-              footerY + 10.0F * textScale, 2.6F * textScale, sf::Color(41, 58, 76));
-    pixelText(target, subtitle, card.position.x + card.size.x * 0.5F,
-              footerY + 42.0F * textScale, 1.7F * textScale, sf::Color(72, 93, 112));
+    if (fontLoaded_)
+    {
+        centerText(target, font_, title, card.position.x + card.size.x * 0.5F,
+                   footerY + 8.0F * textScale,
+                   static_cast<unsigned int>(21.0F * textScale), sf::Color(41, 58, 76));
+        centerText(target, font_, subtitle, card.position.x + card.size.x * 0.5F,
+                   footerY + 40.0F * textScale,
+                   static_cast<unsigned int>(12.0F * textScale), sf::Color(72, 93, 112));
+    }
 }
 
 void UIManager::drawText(sf::RenderTarget& target,
@@ -707,7 +746,8 @@ void UIManager::drawText(sf::RenderTarget& target,
     if (!fontLoaded_)
         return;
 
-    sf::Text text(font_, value, characterSize);
+    const sf::String unicode = sf::String::fromUtf8(value.begin(), value.end());
+    sf::Text text(font_, unicode, characterSize);
     text.setPosition(position);
     text.setFillColor(color);
     target.draw(text);
