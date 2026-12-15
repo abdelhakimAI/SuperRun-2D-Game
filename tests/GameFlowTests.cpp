@@ -11,6 +11,8 @@ int main()
     InputState confirm;
     confirm.confirmPressed = true;
     game.handleInput(confirm);
+    assert(game.getState() == GameState::LevelSelect);
+    game.handleInput(confirm);
     assert(game.getState() == GameState::Playing);
     assert(game.getRunData().currentLevel == 1);
     assert(game.getRunData().lives == 3);
@@ -60,5 +62,17 @@ int main()
     game.handleInput(confirm);
     assert(game.getState() == GameState::Playing);
     assert(game.getRunData().lives == 3);
+
+    // The title opens level selection; a mouse click can launch any level directly.
+    Game levelSelectGame;
+    levelSelectGame.handleInput(confirm);
+    assert(levelSelectGame.getState() == GameState::LevelSelect);
+    InputState chooseThirdLevel;
+    chooseThirdLevel.mousePressed = true;
+    chooseThirdLevel.mousePosition = {1000, 350};
+    levelSelectGame.handleInput(chooseThirdLevel);
+    assert(levelSelectGame.getState() == GameState::Playing);
+    assert(levelSelectGame.getRunData().currentLevel == 3);
     return 0;
 }
+
