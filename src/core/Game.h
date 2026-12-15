@@ -27,6 +27,7 @@ public:
 
     const RunData& getRunData() const noexcept;
     GameState getState() const noexcept;
+    bool shouldQuit() const noexcept;
 
     // Event hooks also make the boundaries clear for the other module owners.
     bool collectCoin(const std::string& coinId);
@@ -34,7 +35,7 @@ public:
     void notifyLevelCompleted();
 
 private:
-    void startNewRun();
+    void startNewRun(int startingLevel = 1);
     void continueToNextLevel();
     void returnToWelcome();
 
@@ -49,4 +50,7 @@ private:
     CollisionManager collisionManager_;
     UIManager uiManager_;
     AudioManager audioManager_;
+    int selectedLevel_{1};
+    bool quitRequested_{false};
 };
+
