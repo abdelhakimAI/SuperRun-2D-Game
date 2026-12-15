@@ -24,7 +24,7 @@ struct RunnerArtwork
     sf::Texture idle;
     sf::Texture run;
     sf::Texture jump;
-    std::array<sf::Texture, 4> runCycle;
+    std::array<sf::Texture, 8> runCycle;
     bool ready = false;
     bool cycleReady = false;
 
@@ -421,7 +421,7 @@ void WorldVisuals::drawRunner(sf::RenderTarget& target,
         const float bob = grounded && !sliding && !idlePose
                               ? std::abs(std::sin(time * 15.5F)) * height * 0.018F
                               : std::sin(time * 2.8F) * height * 0.008F;
-        const std::size_t runFrame = static_cast<std::size_t>(std::floor(time * 12.0F)) %
+        const std::size_t runFrame = static_cast<std::size_t>(std::floor(time * 24.0F)) %
                                      artwork.runCycle.size();
         const sf::Texture& texture = idlePose ? artwork.idle :
                                      grounded ? (artwork.cycleReady && !sliding
