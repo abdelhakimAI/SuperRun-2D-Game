@@ -441,14 +441,14 @@ bool UIManager::welcomePlayHit(sf::Vector2i position, sf::Vector2u windowSize) c
 {
     const float x = static_cast<float>(position.x) * 1280.0F / windowSize.x;
     const float y = static_cast<float>(position.y) * 720.0F / windowSize.y;
-    return x >= 540.0F && x <= 1080.0F && y >= 315.0F && y <= 395.0F;
+    return x >= 548.0F && x <= 1090.0F && y >= 296.0F && y <= 373.0F;
 }
 
 bool UIManager::welcomeQuitHit(sf::Vector2i position, sf::Vector2u windowSize) const
 {
     const float x = static_cast<float>(position.x) * 1280.0F / windowSize.x;
     const float y = static_cast<float>(position.y) * 720.0F / windowSize.y;
-    return x >= 540.0F && x <= 1080.0F && y >= 425.0F && y <= 510.0F;
+    return x >= 548.0F && x <= 1090.0F && y >= 412.0F && y <= 488.0F;
 }
 
 int UIManager::levelSelectHit(sf::Vector2i position, sf::Vector2u windowSize) const
@@ -457,7 +457,7 @@ int UIManager::levelSelectHit(sf::Vector2i position, sf::Vector2u windowSize) co
     const float y = static_cast<float>(position.y) * 720.0F / windowSize.y;
     constexpr float gap = 32.0F, cardWidth = 345.6F;
     const float startX = (1280.0F - cardWidth * 3.0F - gap * 2.0F) * 0.5F;
-    if (y >= 215.0F && y <= 535.0F)
+    if (y >= 210.0F && y <= 510.0F)
     {
         for (int level = 1; level <= 3; ++level)
         {
