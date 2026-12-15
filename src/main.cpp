@@ -40,6 +40,14 @@ void mapKeyPress(sf::Keyboard::Scancode key, InputState& input)
             input.menuPressed = true;
             break;
 
+        case sf::Keyboard::Scancode::Left:
+            input.leftPressed = true;
+            break;
+
+        case sf::Keyboard::Scancode::Right:
+            input.rightPressed = true;
+            break;
+
         default:
             break;
     }
@@ -73,12 +81,28 @@ int main()
             {
                 mapKeyPress(keyPressed->scancode, input);
             }
+            else if (const auto* mousePressed = event->getIf<sf::Event::MouseButtonPressed>())
+            {
+                if (mousePressed->button == sf::Mouse::Button::Left)
+                {
+                    input.mousePressed = true;
+                    input.mousePosition = mousePressed->position;
+                }
+            }
         }
 
         if (!window.isOpen())
             break;
 
+        if (!input.mousePressed)
+            input.mousePosition = sf::Mouse::getPosition(window);
+
         game.handleInput(input);
+        if (game.shouldQuit())
+        {
+            window.close();
+            break;
+        }
         const float deltaSeconds = frameClock.restart().asSeconds();
         game.update(deltaSeconds);
 
@@ -89,3 +113,4 @@ int main()
 
     return 0;
 }
+
