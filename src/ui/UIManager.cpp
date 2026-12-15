@@ -506,8 +506,10 @@ void UIManager::drawLevelSelect(sf::RenderTarget& target, int selectedLevel) con
     const float gap = width * 0.025F, cardWidth = width * 0.27F, cardHeight = height * 0.40F;
     const float startX = (width - cardWidth * 3.0F - gap * 2.0F) * 0.5F, cardY = height * 0.30F;
     const std::array<const char*, 3> titles{"NIVEAU 1", "NIVEAU 2", "NIVEAU 3"};
-    const std::array<const char*, 3> subtitles{
-        "PARIS  •  FACILE", "DÉSERT  •  MOYEN", "FUJI  •  DIFFICILE"};
+    const std::array<const char*, 3> subtitles{"PARIS", "DÉSERT", "FUJI"};
+    const std::array<const char*, 3> difficulties{"FACILE", "MOYEN", "DIFFICILE"};
+    const std::array<sf::Color, 3> difficultyColors{
+        sf::Color(40, 195, 100), sf::Color(243, 154, 43), sf::Color(220, 62, 74)};
     for (int level = 1; level <= 3; ++level)
     {
         const float x = startX + (level - 1) * (cardWidth + gap);
@@ -518,6 +520,12 @@ void UIManager::drawLevelSelect(sf::RenderTarget& target, int selectedLevel) con
                     {card.size.x + 10.0F * scale, card.size.y + 10.0F * scale},
                     13.0F * scale, sf::Color(102, 218, 255));
         drawSceneCard(target, card, level, titles[level - 1], subtitles[level - 1]);
+        const float tagWidth = card.size.x * 0.46F;
+        const float tagY = card.position.y + card.size.y - 31.0F * scale;
+        rounded(target, {card.position.x + (card.size.x - tagWidth) * 0.5F, tagY},
+                {tagWidth, 23.0F * scale}, 5.0F * scale, difficultyColors[level - 1]);
+        pixelText(target, difficulties[level - 1], card.position.x + card.size.x * 0.5F,
+                  tagY + 4.0F * scale, 1.8F * scale, sf::Color::White);
     }
     const float bw = width * 0.23F, by = height * 0.82F;
     rounded(target, {width * 0.5F - bw * 0.5F + 3.0F * scale, by + 5.0F * scale},
