@@ -59,9 +59,25 @@ int main()
     assert(game.getRunData().lives == 0);
     assert(game.getState() == GameState::GameOver);
 
-    game.handleInput(confirm);
-    assert(game.getState() == GameState::Playing);
-    assert(game.getRunData().lives == 3);
+    InputState gameOverMenuClick;
+    gameOverMenuClick.mousePressed = true;
+    gameOverMenuClick.mousePosition = {940, 478};
+    game.handleInput(gameOverMenuClick);
+    assert(game.getState() == GameState::Welcome);
+
+    Game retryGame;
+    retryGame.handleInput(confirm);
+    retryGame.handleInput(confirm);
+    retryGame.notifyPlayerDamaged();
+    retryGame.notifyPlayerDamaged();
+    retryGame.notifyPlayerDamaged();
+    assert(retryGame.getState() == GameState::GameOver);
+    InputState gameOverRetryClick;
+    gameOverRetryClick.mousePressed = true;
+    gameOverRetryClick.mousePosition = {550, 478};
+    retryGame.handleInput(gameOverRetryClick);
+    assert(retryGame.getState() == GameState::Playing);
+    assert(retryGame.getRunData().lives == 3);
 
     // The title opens level selection; a mouse click can launch any level directly.
     Game levelSelectGame;
