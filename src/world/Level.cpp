@@ -1,5 +1,7 @@
 #include "Level.h"
 
+#include "Visuals.h"
+
 #include "../entities/Coin.h"
 #include "../entities/Enemy.h"
 #include "../entities/Exit.h"
@@ -87,7 +89,7 @@ void Level::draw(sf::RenderTarget& target) const
     for (const auto& object : objects_)
     {
         if (object)
-            object->draw(target, scrollOffset_);
+            WorldVisuals::drawObject(target, *object, scrollOffset_, data_.levelId);
     }
 }
 
@@ -150,3 +152,4 @@ const std::vector<std::unique_ptr<GameObject>>& Level::getObjects() const noexce
 {
     return objects_;
 }
+
