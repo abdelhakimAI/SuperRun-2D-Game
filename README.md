@@ -198,7 +198,7 @@ The game opens in French. Choose **JOUER** (or press **Enter**) to open level se
 | `Escape` / `P` | Pause or resume |
 | `R` | Restart the current run |
 | `M` | Return to the welcome screen |
-| `Enter` | Start, continue after a level, resume, or retry after Game Over |
+| `Enter` | Open level selection, launch the chosen level, continue, resume, or retry |
 | `Left` / `Right` | Choose a level on the selection screen |
 | Mouse click | Choose a menu button or level card |
 
