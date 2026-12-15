@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -82,6 +83,107 @@ void centerText(sf::RenderTarget& target, const sf::Font& font,
     const sf::FloatRect bounds = text.getLocalBounds();
     text.setPosition({centerX - bounds.size.x * 0.5F - bounds.position.x, y});
     target.draw(text);
+}
+
+std::array<std::uint8_t, 7> pixelGlyph(char character)
+{
+    switch (static_cast<char>(std::toupper(static_cast<unsigned char>(character))))
+    {
+        case 'A': return {14, 17, 17, 31, 17, 17, 17};
+        case 'B': return {30, 17, 17, 30, 17, 17, 30};
+        case 'C': return {14, 17, 16, 16, 16, 17, 14};
+        case 'D': return {30, 17, 17, 17, 17, 17, 30};
+        case 'E': return {31, 16, 16, 30, 16, 16, 31};
+        case 'F': return {31, 16, 16, 30, 16, 16, 16};
+        case 'G': return {14, 17, 16, 23, 17, 17, 15};
+        case 'H': return {17, 17, 17, 31, 17, 17, 17};
+        case 'I': return {14, 4, 4, 4, 4, 4, 14};
+        case 'J': return {7, 2, 2, 2, 18, 18, 12};
+        case 'K': return {17, 18, 20, 24, 20, 18, 17};
+        case 'L': return {16, 16, 16, 16, 16, 16, 31};
+        case 'M': return {17, 27, 21, 21, 17, 17, 17};
+        case 'N': return {17, 25, 21, 19, 17, 17, 17};
+        case 'O': return {14, 17, 17, 17, 17, 17, 14};
+        case 'P': return {30, 17, 17, 30, 16, 16, 16};
+        case 'Q': return {14, 17, 17, 17, 21, 18, 13};
+        case 'R': return {30, 17, 17, 30, 20, 18, 17};
+        case 'S': return {15, 16, 16, 14, 1, 1, 30};
+        case 'T': return {31, 4, 4, 4, 4, 4, 4};
+        case 'U': return {17, 17, 17, 17, 17, 17, 14};
+        case 'V': return {17, 17, 17, 17, 17, 10, 4};
+        case 'W': return {17, 17, 17, 21, 21, 21, 10};
+        case 'X': return {17, 17, 10, 4, 10, 17, 17};
+        case 'Y': return {17, 17, 10, 4, 4, 4, 4};
+        case 'Z': return {31, 1, 2, 4, 8, 16, 31};
+        case '0': return {14, 17, 19, 21, 25, 17, 14};
+        case '1': return {4, 12, 4, 4, 4, 4, 14};
+        case '2': return {14, 17, 1, 2, 4, 8, 31};
+        case '3': return {30, 1, 1, 14, 1, 1, 30};
+        case '4': return {2, 6, 10, 18, 31, 2, 2};
+        case '5': return {31, 16, 16, 30, 1, 1, 30};
+        case '6': return {14, 16, 16, 30, 17, 17, 14};
+        case '7': return {31, 1, 2, 4, 8, 8, 8};
+        case '8': return {14, 17, 17, 14, 17, 17, 14};
+        case '9': return {14, 17, 17, 15, 1, 1, 14};
+        case ':': return {0, 4, 4, 0, 4, 4, 0};
+        case '-': return {0, 0, 0, 31, 0, 0, 0};
+        case '.': return {0, 0, 0, 0, 0, 12, 12};
+        case '!': return {4, 4, 4, 4, 4, 0, 4};
+        default: return {};
+    }
+}
+
+void pixelText(sf::RenderTarget& target, const std::string& value,
+               float centerX, float y, float cell, sf::Color color)
+{
+    if (cell <= 0.0F)
+        return;
+
+    std::string text = value;
+    const std::array<std::pair<const char*, const char*>, 5> accents{{
+        {"É", "E"}, {"È", "E"}, {"Ê", "E"}, {"À", "A"}, {"Ç", "C"}}};
+    for (const auto& accent : accents)
+    {
+        std::size_t position = 0;
+        while ((position = text.find(accent.first, position)) != std::string::npos)
+        {
+            text.replace(position, std::char_traits<char>::length(accent.first), accent.second);
+            ++position;
+        }
+    }
+    std::size_t bullet = 0;
+    while ((bullet = text.find(" • ", bullet)) != std::string::npos)
+        text.replace(bullet, std::char_traits<char>::length(" • "), " - ");
+
+    float units = 0.0F;
+    for (char character : text)
+        units += character == ' ' ? 4.0F : 6.0F;
+    if (!text.empty())
+        units -= 1.0F;
+    float x = centerX - units * cell * 0.5F;
+
+    sf::RectangleShape pixel({cell, cell});
+    pixel.setFillColor(color);
+    for (char character : text)
+    {
+        if (character == ' ')
+        {
+            x += 4.0F * cell;
+            continue;
+        }
+        const auto rows = pixelGlyph(character);
+        for (std::size_t row = 0; row < rows.size(); ++row)
+        {
+            for (int column = 0; column < 5; ++column)
+            {
+                if ((rows[row] & (1U << (4 - column))) == 0)
+                    continue;
+                pixel.setPosition({x + column * cell, y + row * cell});
+                target.draw(pixel);
+            }
+        }
+        x += 6.0F * cell;
+    }
 }
 
 void heart(sf::RenderTarget& target, sf::Vector2f position, float size,
@@ -321,17 +423,12 @@ void UIManager::drawWelcome(sf::RenderTarget& target) const
             {panelSize.x - 28.0F * scale, 4.0F * scale}, 2.0F * scale,
             sf::Color(112, 222, 255));
 
-    if (fontLoaded_)
-    {
-        const unsigned int titleSize = static_cast<unsigned int>(std::max(22.0F, 68.0F * scale));
-        centerText(target, font_, "SUPERRUN", width * 0.64F + 2.0F * scale,
-                   panel.y + 31.0F * scale, titleSize, sf::Color(62, 36, 24));
-        centerText(target, font_, "SUPERRUN", width * 0.64F,
-                   panel.y + 27.0F * scale, titleSize, sf::Color(255, 189, 35));
-        centerText(target, font_, "UNE AVENTURE PIXEL ART", width * 0.64F,
-                   panel.y + 112.0F * scale, static_cast<unsigned int>(21.0F * scale),
-                   sf::Color(243, 248, 255));
-    }
+    pixelText(target, "SUPERRUN", width * 0.64F + 2.0F * scale,
+              panel.y + 25.0F * scale, 7.5F * scale, sf::Color(62, 36, 24));
+    pixelText(target, "SUPERRUN", width * 0.64F, panel.y + 21.0F * scale,
+              7.5F * scale, sf::Color(255, 189, 35));
+    pixelText(target, "UNE AVENTURE PIXEL ART", width * 0.64F,
+              panel.y + 105.0F * scale, 2.2F * scale, sf::Color(243, 248, 255));
 
     const float buttonWidth = panelSize.x * 0.65F;
     const float buttonX = panel.x + (panelSize.x - buttonWidth) * 0.5F;
@@ -347,9 +444,8 @@ void UIManager::drawWelcome(sf::RenderTarget& target) const
         rounded(target, {buttonX + 12.0F * scale, y + 7.0F * scale},
                 {buttonWidth - 24.0F * scale, 4.0F * scale}, 2.0F * scale,
                 sf::Color(255, 255, 255, 100));
-        if (fontLoaded_)
-            centerText(target, font_, label, width * 0.64F, y + 13.0F * scale,
-                       static_cast<unsigned int>(30.0F * scale), sf::Color::White);
+        pixelText(target, label, width * 0.64F,
+                  y + 18.0F * scale, 4.6F * scale, sf::Color::White);
     };
     drawMenuButton(panel.y + 250.0F * scale + std::sin(time * 4.0F) * 2.0F * scale,
                    sf::Color(39, 207, 62), sf::Color(173, 255, 144), "JOUER");
@@ -395,16 +491,17 @@ void UIManager::drawLevelSelect(sf::RenderTarget& target, int selectedLevel) con
         const float y = height * (0.15F + (i % 4) * 0.15F) + std::sin(time * 2.5F + i) * 6.0F * scale;
         circle(target, {x, y}, (2.5F + i % 3) * scale, sf::Color(116, 212, 255, 130));
     }
-    if (fontLoaded_)
     {
-        centerText(target, font_, "CHOISIS TON NIVEAU", width * 0.5F,
-                   height * 0.075F, static_cast<unsigned int>(42.0F * scale), sf::Color(255, 191, 43));
+        pixelText(target, "CHOISIS TON NIVEAU", width * 0.5F,
+                  height * 0.075F, 4.0F * scale, sf::Color(255, 191, 43));
         rounded(target, {width * 0.17F, height * 0.16F}, {width * 0.16F, 4.0F * scale}, 2.0F * scale,
                 sf::Color(255, 187, 41));
         rounded(target, {width * 0.67F, height * 0.16F}, {width * 0.16F, 4.0F * scale}, 2.0F * scale,
                 sf::Color(255, 187, 41));
-        centerText(target, font_, "Choisis ton prochain défi", width * 0.5F,
-                   height * 0.195F, static_cast<unsigned int>(17.0F * scale), sf::Color(211, 229, 255));
+        if (fontLoaded_)
+            centerText(target, font_, "Choisis ton prochain défi", width * 0.5F,
+                       height * 0.195F, static_cast<unsigned int>(17.0F * scale),
+                       sf::Color(211, 229, 255));
     }
     const float gap = width * 0.025F, cardWidth = width * 0.27F, cardHeight = height * 0.40F;
     const float startX = (width - cardWidth * 3.0F - gap * 2.0F) * 0.5F, cardY = height * 0.30F;
@@ -427,13 +524,15 @@ void UIManager::drawLevelSelect(sf::RenderTarget& target, int selectedLevel) con
             {bw, 58.0F * scale}, 10.0F * scale, sf::Color(0, 15, 42, 190));
     rounded(target, {width * 0.5F - bw * 0.5F, by}, {bw, 58.0F * scale},
             10.0F * scale, sf::Color(56, 137, 228));
-    if (fontLoaded_)
     {
-        centerText(target, font_, "RETOUR", width * 0.5F, by + 14.0F * scale,
-                   static_cast<unsigned int>(21.0F * scale), sf::Color::White);
+        pixelText(target, "RETOUR", width * 0.5F, by + 16.0F * scale,
+                  4.0F * scale, sf::Color::White);
+        if (fontLoaded_)
+        {
         centerText(target, font_, "←  →  CHOISIR     •     ENTRÉE  JOUER     •     ÉCHAP  RETOUR",
                    width * 0.5F, height * 0.925F, static_cast<unsigned int>(15.0F * scale),
                    sf::Color(218, 234, 255));
+        }
     }
 }
 
@@ -585,12 +684,10 @@ void UIManager::drawSceneCard(sf::RenderTarget& target, sf::FloatRect card,
     footer.setPosition({origin.x, footerY});
     footer.setFillColor(sf::Color(251, 249, 239));
     target.draw(footer);
-    drawText(target, title, {card.position.x + 20.0F * textScale,
-                             footerY + 11.0F * textScale},
-             static_cast<unsigned int>(21.0F * textScale), sf::Color(41, 58, 76));
-    drawText(target, subtitle, {card.position.x + 20.0F * textScale,
-                                footerY + 42.0F * textScale},
-             static_cast<unsigned int>(12.0F * textScale), sf::Color(104, 125, 139));
+    pixelText(target, title, card.position.x + card.size.x * 0.5F,
+              footerY + 10.0F * textScale, 2.6F * textScale, sf::Color(41, 58, 76));
+    pixelText(target, subtitle, card.position.x + card.size.x * 0.5F,
+              footerY + 42.0F * textScale, 1.7F * textScale, sf::Color(72, 93, 112));
 }
 
 void UIManager::drawText(sf::RenderTarget& target,
