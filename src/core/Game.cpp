@@ -108,7 +108,22 @@ void Game::handleInput(const InputState& input)
             break;
 
         case GameState::GameOver:
-            if (input.confirmPressed || input.restartPressed)
+            if (input.mousePressed)
+            {
+                const int button = uiManager_.gameOverButtonAt(
+                    input.mousePosition, {config_.windowWidth, config_.windowHeight});
+                if (button == 1)
+                {
+                    audioManager_.play(SoundEffect::MenuSelect);
+                    startNewRun();
+                }
+                else if (button == 2)
+                {
+                    audioManager_.play(SoundEffect::MenuBack);
+                    returnToWelcome();
+                }
+            }
+            else if (input.confirmPressed || input.restartPressed)
                 startNewRun();
             else if (input.menuPressed)
                 returnToWelcome();
