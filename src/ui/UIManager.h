@@ -2,6 +2,7 @@
 
 #include "../core/GameState.h"
 #include "../core/RunData.h"
+#include "../world/Background.h"
 
 #include <SFML/Graphics.hpp>
 
@@ -16,7 +17,13 @@ public:
     void draw(sf::RenderTarget& target, const RunData& runData, GameState state) const;
 
 private:
-    void drawBackground(sf::RenderTarget& target) const;
+    void drawBackground(sf::RenderTarget& target, int levelId = 0) const;
+    void drawWelcome(sf::RenderTarget& target) const;
+    void drawSceneCard(sf::RenderTarget& target,
+                       sf::FloatRect card,
+                       int levelId,
+                       const std::string& title,
+                       const std::string& subtitle) const;
     void drawText(sf::RenderTarget& target,
                   const std::string& value,
                   sf::Vector2f position,
@@ -29,5 +36,7 @@ private:
     void drawHud(sf::RenderTarget& target, const RunData& runData) const;
 
     sf::Font font_;
+    Background sceneBackground_;
     bool fontLoaded_{false};
 };
+
