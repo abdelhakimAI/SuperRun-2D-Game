@@ -3,6 +3,7 @@
 #include "../entities/GameObject.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <string>
@@ -23,7 +24,9 @@ struct RunnerArtwork
     sf::Texture idle;
     sf::Texture run;
     sf::Texture jump;
+    std::array<sf::Texture, 4> runCycle;
     bool ready = false;
+    bool cycleReady = false;
 
     RunnerArtwork()
     {
@@ -43,6 +46,13 @@ struct RunnerArtwork
         };
         ready = load(idle, "runner_idle.png") && load(run, "runner_run.png") &&
                 load(jump, "runner_jump.png");
+        cycleReady = ready;
+        for (std::size_t frame = 0; frame < runCycle.size(); ++frame)
+        {
+            const std::string file = "runner_run_" + std::to_string(frame) + ".png";
+            if (!load(runCycle[frame], file.c_str()))
+                cycleReady = false;
+        }
     }
 };
 
@@ -411,8 +421,13 @@ void WorldVisuals::drawRunner(sf::RenderTarget& target,
         const float bob = grounded && !sliding && !idlePose
                               ? std::abs(std::sin(time * 15.5F)) * height * 0.018F
                               : std::sin(time * 2.8F) * height * 0.008F;
+        const std::size_t runFrame = static_cast<std::size_t>(std::floor(time * 12.0F)) %
+                                     artwork.runCycle.size();
         const sf::Texture& texture = idlePose ? artwork.idle :
-                                     grounded ? artwork.run : artwork.jump;
+                                     grounded ? (artwork.cycleReady && !sliding
+                                                     ? artwork.runCycle[runFrame]
+                                                     : artwork.run)
+                                              : artwork.jump;
         sf::Sprite character(texture);
         const auto textureSize = texture.getSize();
         const float fit = std::min(width / static_cast<float>(textureSize.x),

@@ -101,7 +101,22 @@ void Game::handleInput(const InputState& input)
             break;
 
         case GameState::LevelComplete:
-            if (input.confirmPressed)
+            if (input.mousePressed)
+            {
+                const int button = uiManager_.resultButtonAt(
+                    input.mousePosition, {config_.windowWidth, config_.windowHeight});
+                if (button == 1)
+                {
+                    audioManager_.play(SoundEffect::MenuSelect);
+                    continueToNextLevel();
+                }
+                else if (button == 2)
+                {
+                    audioManager_.play(SoundEffect::MenuBack);
+                    returnToWelcome();
+                }
+            }
+            else if (input.confirmPressed)
                 continueToNextLevel();
             else if (input.menuPressed)
                 returnToWelcome();
@@ -110,7 +125,7 @@ void Game::handleInput(const InputState& input)
         case GameState::GameOver:
             if (input.mousePressed)
             {
-                const int button = uiManager_.gameOverButtonAt(
+                const int button = uiManager_.resultButtonAt(
                     input.mousePosition, {config_.windowWidth, config_.windowHeight});
                 if (button == 1)
                 {
@@ -130,7 +145,22 @@ void Game::handleInput(const InputState& input)
             break;
 
         case GameState::Victory:
-            if (input.restartPressed)
+            if (input.mousePressed)
+            {
+                const int button = uiManager_.resultButtonAt(
+                    input.mousePosition, {config_.windowWidth, config_.windowHeight});
+                if (button == 1)
+                {
+                    audioManager_.play(SoundEffect::MenuSelect);
+                    startNewRun();
+                }
+                else if (button == 2)
+                {
+                    audioManager_.play(SoundEffect::MenuBack);
+                    returnToWelcome();
+                }
+            }
+            else if (input.restartPressed)
                 startNewRun();
             else if (input.confirmPressed || input.menuPressed)
                 returnToWelcome();
@@ -295,4 +325,3 @@ void Game::returnToWelcome()
     runData_.resetRun();
     state_ = GameState::Welcome;
 }
-

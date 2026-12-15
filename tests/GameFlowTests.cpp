@@ -89,6 +89,29 @@ int main()
     levelSelectGame.handleInput(chooseThirdLevel);
     assert(levelSelectGame.getState() == GameState::Playing);
     assert(levelSelectGame.getRunData().currentLevel == 3);
+
+    // Result screens keep the same buttons for exits, victory and failure.
+    Game resultFlowGame;
+    resultFlowGame.handleInput(confirm);
+    resultFlowGame.handleInput(confirm);
+    resultFlowGame.notifyLevelCompleted();
+    InputState nextLevelClick;
+    nextLevelClick.mousePressed = true;
+    nextLevelClick.mousePosition = {550, 478};
+    resultFlowGame.handleInput(nextLevelClick);
+    assert(resultFlowGame.getState() == GameState::Playing);
+    assert(resultFlowGame.getRunData().currentLevel == 2);
+
+    resultFlowGame.notifyLevelCompleted();
+    resultFlowGame.handleInput(confirm);
+    assert(resultFlowGame.getState() == GameState::Playing);
+    assert(resultFlowGame.getRunData().currentLevel == 3);
+    resultFlowGame.notifyLevelCompleted();
+    assert(resultFlowGame.getState() == GameState::Victory);
+    InputState victoryMenuClick;
+    victoryMenuClick.mousePressed = true;
+    victoryMenuClick.mousePosition = {940, 478};
+    resultFlowGame.handleInput(victoryMenuClick);
+    assert(resultFlowGame.getState() == GameState::Welcome);
     return 0;
 }
-

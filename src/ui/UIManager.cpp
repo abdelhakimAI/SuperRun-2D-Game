@@ -173,7 +173,13 @@ void UIManager::draw(sf::RenderTarget& target, const RunData& runData, GameState
         return;
     }
 
-    drawBackground(target, runData.currentLevel);
+    const bool resultScreen = state == GameState::LevelComplete ||
+                              state == GameState::GameOver ||
+                              state == GameState::Victory;
+    if (resultScreen)
+        drawResultBackground(target);
+    else
+        drawBackground(target, runData.currentLevel);
 
     switch (state)
     {
@@ -190,28 +196,9 @@ void UIManager::draw(sf::RenderTarget& target, const RunData& runData, GameState
             break;
 
         case GameState::LevelComplete:
-            drawCard(target, runData.currentLevel == 3 ? "ÉTAPE FINALE TERMINÉE" : "NIVEAU TERMINÉ", {
-                runData.currentLevel == 1 ? "Paris derrière toi. Le désert t'attend."
-                : runData.currentLevel == 2 ? "Les dunes s'effacent. Fuji t'appelle."
-                                            : "Tu as traversé tous les mondes !",
-                "Score : " + std::to_string(runData.score),
-                "Vies restantes : " + std::to_string(runData.lives),
-                runData.currentLevel == 3 ? "ENTRÉE POUR CÉLÉBRER" : "ENTRÉE POUR CONTINUER"
-            }, sf::Color(126, 231, 213));
-            break;
-
         case GameState::GameOver:
-            drawGameOver(target, runData);
-            break;
-
         case GameState::Victory:
-            drawCard(target, "LE MONDE EST À TOI !", {
-                "Paris, le désert, le mont Fuji : bravo !",
-                "Score final : " + std::to_string(runData.score),
-                "Pièces récoltées : " + std::to_string(runData.collectedCoinIds.size()),
-                "ENTRÉE / M     Retour à l'accueil",
-                "R     Repartir à l'aventure"
-            }, sf::Color(255, 217, 126));
+            drawResult(target, runData, state);
             break;
     }
 }
@@ -261,6 +248,36 @@ void UIManager::drawBackground(sf::RenderTarget& target, int levelId) const
     const float pulse = 0.5F + 0.5F * std::sin(time * 2.9F);
     circle(target, {width * 0.80F, height * 0.26F}, 112.0F + pulse * 18.0F,
            sf::Color(255, 220, 149, 24));
+}
+
+void UIManager::drawResultBackground(sf::RenderTarget& target) const
+{
+    const auto size = target.getSize();
+    const float width = static_cast<float>(size.x);
+    const float height = static_cast<float>(size.y);
+    const float panelWidth = width / 3.0F;
+    const std::array<int, 3> levels{1, 2, 3};
+    // Center each crop on its landmark so all three places read clearly
+    // behind the shared results panel.
+    const std::array<float, 3> sceneFocus{0.67F, 0.30F, 0.70F};
+    const sf::View previousView = target.getView();
+    const float drift = WorldVisuals::animationTime() * 26.0F;
+
+    for (std::size_t i = 0; i < levels.size(); ++i)
+    {
+        const float left = std::clamp(sceneFocus[i] * width - panelWidth * 0.5F,
+                                      0.0F, width - panelWidth);
+        sf::View sceneView(sf::FloatRect({left, 0.0F}, {panelWidth, height}));
+        sceneView.setViewport(sf::FloatRect({static_cast<float>(i) / 3.0F, 0.0F},
+                                            {1.0F / 3.0F, 1.0F}));
+        target.setView(sceneView);
+        sceneBackground_.draw(target, drift, levels[i]);
+    }
+
+    target.setView(previousView);
+    sf::RectangleShape veil({width, height});
+    veil.setFillColor(sf::Color(9, 18, 37, 46));
+    target.draw(veil);
 }
 
 void UIManager::drawWelcome(sf::RenderTarget& target) const
@@ -453,27 +470,34 @@ void UIManager::drawLevelSelect(sf::RenderTarget& target, int selectedLevel) con
     }
 }
 
-void UIManager::drawGameOver(sf::RenderTarget& target, const RunData& runData) const
+void UIManager::drawResult(sf::RenderTarget& target,
+                           const RunData& runData,
+                           GameState state) const
 {
     const auto size = target.getSize();
     const float width = static_cast<float>(size.x);
     const float height = static_cast<float>(size.y);
     const float scale = std::min(width / 1280.0F, height / 720.0F);
+    const bool lost = state == GameState::GameOver;
+    const bool victory = state == GameState::Victory;
+    const std::string title = lost ? "PARTIE TERMINÉE"
+                              : victory ? "VICTOIRE !"
+                                        : "NIVEAU TERMINÉ";
+    const std::string subtitle = lost ? "Une dernière pause, puis un nouveau départ !"
+                                 : victory ? "Paris, le désert et le mont Fuji : bravo !"
+                                           : runData.currentLevel == 1
+                                                 ? "Le désert t'attend pour la suite !"
+                                                 : "Fuji t'appelle pour la dernière étape !";
 
-    sf::RectangleShape veil({width, height});
-    veil.setFillColor(sf::Color(9, 18, 37, 92));
-    target.draw(veil);
-    circle(target, {width * 0.145F, height * 0.60F}, width * 0.16F,
-           sf::Color(255, 185, 111, 48));
-    WorldVisuals::drawRunner(target, {width * 0.035F, height * 0.43F},
-                             width * 0.19F, height * 0.39F, true, false, false, false, true);
-
-    const sf::Vector2f panelPosition(width * 0.225F, height * 0.12F);
-    const sf::Vector2f panelSize(width * 0.745F, height * 0.76F);
+    const sf::Vector2f panelPosition(width * 0.16F, height * 0.13F);
+    const sf::Vector2f panelSize(width * 0.68F, height * 0.72F);
     rounded(target, {panelPosition.x + 5.0F * scale, panelPosition.y + 9.0F * scale},
-            panelSize, 26.0F * scale, sf::Color(1, 12, 29, 170));
-    rounded(target, panelPosition, panelSize, 24.0F * scale,
-            sf::Color(13, 31, 55, 244));
+            panelSize, 28.0F * scale, sf::Color(1, 12, 29, 178));
+    rounded(target, {panelPosition.x - 3.0F * scale, panelPosition.y - 3.0F * scale},
+            {panelSize.x + 6.0F * scale, panelSize.y + 6.0F * scale},
+            30.0F * scale, sf::Color(117, 151, 174, 220));
+    rounded(target, panelPosition, panelSize, 26.0F * scale,
+            sf::Color(14, 32, 53, 230));
     rounded(target, {panelPosition.x + 12.0F * scale,
                      panelPosition.y + 12.0F * scale},
             {panelSize.x - 24.0F * scale, 5.0F * scale}, 2.5F * scale,
@@ -481,51 +505,84 @@ void UIManager::drawGameOver(sf::RenderTarget& target, const RunData& runData) c
 
     if (fontLoaded_)
     {
-        centerText(target, font_, "PARTIE TERMINÉE", width * 0.60F,
-                   panelPosition.y + 35.0F * scale,
-                   static_cast<unsigned int>(39.0F * scale), sf::Color(255, 132, 153));
-        centerText(target, font_, "Une dernière pause, puis un nouveau départ !",
-                   width * 0.60F, panelPosition.y + 89.0F * scale,
+        centerText(target, font_, title, width * 0.50F,
+                   panelPosition.y + 47.0F * scale,
+                   static_cast<unsigned int>(40.0F * scale), sf::Color(255, 142, 160));
+        centerText(target, font_, subtitle,
+                   width * 0.50F, panelPosition.y + 117.0F * scale,
                    static_cast<unsigned int>(17.0F * scale), sf::Color(204, 222, 239));
     }
 
-    const float statsX = panelPosition.x + panelSize.x * 0.055F;
-    const float statsY = panelPosition.y + panelSize.y * 0.30F;
-    const float statGap = panelSize.x * 0.025F;
-    const float statWidth = (panelSize.x - 2.0F * statsX + 2.0F * panelPosition.x - 2.0F * statGap) / 3.0F;
-    const float statHeight = panelSize.y * 0.25F;
+    const float cardMargin = panelSize.x * 0.045F;
+    const float statGap = panelSize.x * 0.027F;
+    const float statWidth = (panelSize.x - 2.0F * cardMargin - 2.0F * statGap) / 3.0F;
+    const float statsY = panelPosition.y + panelSize.y * 0.315F;
+    const float statHeight = panelSize.y * 0.34F;
     const std::array<std::string, 3> labels{"SCORE FINAL", "NIVEAU ATTEINT", "PIÈCES RÉCOLTÉES"};
     const std::array<std::string, 3> values{
         std::to_string(runData.score),
         std::to_string(runData.currentLevel),
         std::to_string(runData.collectedCoinIds.size())};
     const std::array<sf::Color, 3> accents{
-        sf::Color(84, 215, 190), sf::Color(102, 173, 255), sf::Color(255, 196, 93)};
+        sf::Color(84, 215, 190), sf::Color(241, 193, 98), sf::Color(232, 113, 101)};
 
     for (std::size_t i = 0; i < labels.size(); ++i)
     {
-        const float x = statsX + i * (statWidth + statGap);
+        const float x = panelPosition.x + cardMargin + i * (statWidth + statGap);
         rounded(target, {x, statsY}, {statWidth, statHeight}, 15.0F * scale,
-                sf::Color(25, 49, 77, 245));
-        rounded(target, {x + 13.0F * scale, statsY + 12.0F * scale},
-                {statWidth - 26.0F * scale, 4.0F * scale}, 2.0F * scale, accents[i]);
+                accents[i]);
+        rounded(target, {x + 3.0F * scale, statsY + 3.0F * scale},
+                {statWidth - 6.0F * scale, statHeight - 6.0F * scale},
+                13.0F * scale, sf::Color(25, 46, 65, 242));
+        rounded(target, {x + 2.0F * scale, statsY + statHeight * 0.22F},
+                {statWidth - 4.0F * scale, 7.0F * scale}, 3.5F * scale, accents[i]);
+        const float iconX = x + statWidth * 0.5F;
+        const float iconY = statsY + 48.0F * scale;
+        if (i == 0)
+        {
+            circle(target, {iconX, iconY}, 17.0F * scale,
+                   sf::Color(accents[i].r, accents[i].g, accents[i].b, 35));
+            rounded(target, {iconX - 7.0F * scale, iconY - 10.0F * scale},
+                    {14.0F * scale, 16.0F * scale}, 4.0F * scale, accents[i]);
+            rounded(target, {iconX - 10.0F * scale, iconY + 5.0F * scale},
+                    {20.0F * scale, 3.0F * scale}, 1.5F * scale, accents[i]);
+        }
+        else if (i == 1)
+        {
+            triangle(target, {{{iconX - 23.0F * scale, iconY + 9.0F * scale},
+                               {iconX - 1.0F * scale, iconY - 14.0F * scale},
+                               {iconX + 19.0F * scale, iconY + 9.0F * scale}}},
+                     accents[i]);
+            circle(target, {iconX + 16.0F * scale, iconY + 3.0F * scale},
+                   8.0F * scale, sf::Color(255, 220, 132));
+        }
+        else
+        {
+            rounded(target, {iconX - 2.0F * scale, iconY - 8.0F * scale},
+                    {4.0F * scale, 23.0F * scale}, 1.5F * scale, accents[i]);
+            rounded(target, {iconX + 11.0F * scale, iconY - 8.0F * scale},
+                    {4.0F * scale, 23.0F * scale}, 1.5F * scale, accents[i]);
+            rounded(target, {iconX - 12.0F * scale, iconY - 10.0F * scale},
+                    {39.0F * scale, 4.0F * scale}, 2.0F * scale, accents[i]);
+            rounded(target, {iconX - 8.0F * scale, iconY - 15.0F * scale},
+                    {32.0F * scale, 4.0F * scale}, 2.0F * scale, accents[i]);
+        }
         if (fontLoaded_)
         {
             centerText(target, font_, labels[i], x + statWidth * 0.5F,
-                       statsY + 36.0F * scale,
-                       static_cast<unsigned int>(13.0F * scale),
-                       sf::Color(183, 202, 222));
+                       statsY + 94.0F * scale,
+                       static_cast<unsigned int>(14.0F * scale), accents[i]);
             centerText(target, font_, values[i], x + statWidth * 0.5F,
-                       statsY + 66.0F * scale,
-                       static_cast<unsigned int>(33.0F * scale), accents[i]);
+                       statsY + 121.0F * scale,
+                       static_cast<unsigned int>(37.0F * scale), accents[i]);
         }
     }
 
     const float buttonGap = panelSize.x * 0.04F;
-    const float buttonWidth = panelSize.x * 0.37F;
+    const float buttonWidth = panelSize.x * 0.42F;
     const float buttonHeight = panelSize.y * 0.13F;
-    const float buttonY = panelPosition.y + panelSize.y * 0.65F;
-    const float firstButtonX = panelPosition.x + panelSize.x * 0.09F;
+    const float buttonY = panelPosition.y + panelSize.y * 0.73F;
+    const float firstButtonX = panelPosition.x + panelSize.x * 0.05F;
     const auto button = [&](float x, sf::Color color, const std::string& label)
     {
         rounded(target, {x + 2.0F * scale, buttonY + 6.0F * scale},
@@ -541,31 +598,32 @@ void UIManager::drawGameOver(sf::RenderTarget& target, const RunData& runData) c
                        buttonY + 17.0F * scale,
                        static_cast<unsigned int>(20.0F * scale), sf::Color::White);
     };
-    button(firstButtonX, sf::Color(34, 185, 135), "REJOUER");
+    button(firstButtonX, sf::Color(34, 185, 135),
+           state == GameState::LevelComplete ? "NIVEAU SUIVANT" : "REJOUER");
     button(firstButtonX + buttonWidth + buttonGap,
            sf::Color(58, 117, 218), "MENU PRINCIPAL");
 
     if (fontLoaded_)
         centerText(target, font_, "Choisis une option pour continuer",
                    panelPosition.x + panelSize.x * 0.5F,
-                   panelPosition.y + panelSize.y * 0.84F,
+                   panelPosition.y + panelSize.y * 0.91F,
                    static_cast<unsigned int>(14.0F * scale), sf::Color(179, 203, 225));
 }
 
-int UIManager::gameOverButtonAt(sf::Vector2i position, sf::Vector2u windowSize) const
+int UIManager::resultButtonAt(sf::Vector2i position, sf::Vector2u windowSize) const
 {
     const float x = static_cast<float>(position.x) * 1280.0F /
                     static_cast<float>(windowSize.x);
     const float y = static_cast<float>(position.y) * 720.0F /
                     static_cast<float>(windowSize.y);
-    constexpr float panelX = 288.0F;
-    constexpr float panelWidth = 953.6F;
-    constexpr float panelY = 86.4F;
-    constexpr float panelHeight = 547.2F;
-    constexpr float buttonWidth = panelWidth * 0.37F;
+    constexpr float panelX = 204.8F;
+    constexpr float panelWidth = 870.4F;
+    constexpr float panelY = 93.6F;
+    constexpr float panelHeight = 518.4F;
+    constexpr float buttonWidth = panelWidth * 0.42F;
     constexpr float buttonGap = panelWidth * 0.04F;
-    const float firstButtonX = panelX + panelWidth * 0.09F;
-    const float buttonY = panelY + panelHeight * 0.65F;
+    const float firstButtonX = panelX + panelWidth * 0.05F;
+    const float buttonY = panelY + panelHeight * 0.73F;
     const float buttonHeight = panelHeight * 0.13F;
     if (y >= buttonY - 4.0F && y <= buttonY + buttonHeight + 4.0F)
     {
