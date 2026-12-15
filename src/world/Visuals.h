@@ -20,6 +20,6 @@ void drawRunner(sf::RenderTarget& target,
                 bool grounded,
                 bool descending,
                 bool sliding,
-                bool protectedFromDamage);
+                bool protectedFromDamage,
+                bool idlePose = false);
 }
-

@@ -365,7 +365,7 @@ void UIManager::drawWelcome(sf::RenderTarget& target) const
     grass.setFillColor(sf::Color(111, 228, 94));
     target.draw(grass);
     WorldVisuals::drawRunner(target, {width * 0.15F, groundY - 151.0F * scale},
-                             112.0F * scale, 151.0F * scale, true, false, false, false);
+                             112.0F * scale, 151.0F * scale, true, false, false, false, true);
 
     rounded(target, {width * 0.18F, height * 0.925F}, {width * 0.64F, 46.0F * scale},
             9.0F * scale, sf::Color(4, 53, 125, 239));
@@ -466,7 +466,7 @@ void UIManager::drawGameOver(sf::RenderTarget& target, const RunData& runData) c
     circle(target, {width * 0.145F, height * 0.60F}, width * 0.16F,
            sf::Color(255, 185, 111, 48));
     WorldVisuals::drawRunner(target, {width * 0.035F, height * 0.43F},
-                             width * 0.19F, height * 0.39F, true, false, false, false);
+                             width * 0.19F, height * 0.39F, true, false, false, false, true);
 
     const sf::Vector2f panelPosition(width * 0.225F, height * 0.12F);
     const sf::Vector2f panelSize(width * 0.745F, height * 0.76F);
@@ -888,4 +888,3 @@ void UIManager::drawHud(sf::RenderTarget& target, const RunData& runData) const
     rounded(target, {pauseX + 30.0F, top + 19.0F}, {5.0F, barHeight},
             2.0F, sf::Color(246, 248, 240));
 }
-

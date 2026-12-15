@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <string>
 #include <initializer_list>
 
 namespace
@@ -15,6 +16,40 @@ sf::Clock& sharedClock()
 {
     static sf::Clock clock;
     return clock;
+}
+
+struct RunnerArtwork
+{
+    sf::Texture idle;
+    sf::Texture run;
+    sf::Texture jump;
+    bool ready = false;
+
+    RunnerArtwork()
+    {
+        const auto load = [](sf::Texture& texture, const char* name)
+        {
+            for (const std::string& root : {std::string("assets/player/"),
+                                            std::string("../assets/player/"),
+                                            std::string("../../assets/player/")})
+            {
+                if (texture.loadFromFile(root + name))
+                {
+                    texture.setSmooth(true);
+                    return true;
+                }
+            }
+            return false;
+        };
+        ready = load(idle, "runner_idle.png") && load(run, "runner_run.png") &&
+                load(jump, "runner_jump.png");
+    }
+};
+
+RunnerArtwork& runnerArtwork()
+{
+    static RunnerArtwork artwork;
+    return artwork;
 }
 
 sf::Color mix(sf::Color a, sf::Color b, float amount)
@@ -366,9 +401,56 @@ void WorldVisuals::drawRunner(sf::RenderTarget& target,
                               bool grounded,
                               bool descending,
                               bool sliding,
-                              bool protectedFromDamage)
+                              bool protectedFromDamage,
+                              bool idlePose)
 {
     const float time = animationTime();
+    auto& artwork = runnerArtwork();
+    if (artwork.ready)
+    {
+        const float bob = grounded && !sliding && !idlePose
+                              ? std::abs(std::sin(time * 15.5F)) * height * 0.018F
+                              : std::sin(time * 2.8F) * height * 0.008F;
+        const sf::Texture& texture = idlePose ? artwork.idle :
+                                     grounded ? artwork.run : artwork.jump;
+        sf::Sprite character(texture);
+        const auto textureSize = texture.getSize();
+        const float fit = std::min(width / static_cast<float>(textureSize.x),
+                                   height / static_cast<float>(textureSize.y));
+        float scaleX = fit;
+        float scaleY = fit;
+        if (sliding && grounded)
+            scaleY *= 0.58F;
+        const float drawnWidth = static_cast<float>(textureSize.x) * scaleX;
+        const float drawnHeight = static_cast<float>(textureSize.y) * scaleY;
+        const float left = position.x + (width - drawnWidth) * 0.5F;
+        const float top = position.y + height - drawnHeight - bob;
+
+        sf::CircleShape shadow(width * 0.42F, 48);
+        shadow.setOrigin({width * 0.42F, width * 0.15F});
+        shadow.setPosition({position.x + width * 0.5F, position.y + height + 2.0F});
+        shadow.setScale({grounded ? 1.0F : 0.72F, grounded ? 0.38F : 0.24F});
+        shadow.setFillColor(sf::Color(25, 39, 62, 62));
+        target.draw(shadow);
+
+        if (protectedFromDamage)
+        {
+            const float pulse = 0.5F + 0.5F * std::sin(time * 9.0F);
+            sf::CircleShape aura(width * (0.56F + pulse * 0.035F), 56);
+            aura.setOrigin({aura.getRadius(), aura.getRadius()});
+            aura.setPosition({position.x + width * 0.5F, position.y + height * 0.48F});
+            aura.setFillColor(sf::Color(105, 222, 255, 25));
+            aura.setOutlineThickness(std::max(1.0F, width * 0.018F));
+            aura.setOutlineColor(sf::Color(132, 232, 255, 155));
+            target.draw(aura);
+        }
+
+        character.setScale({scaleX, scaleY});
+        character.setPosition({left, top});
+        target.draw(character);
+        return;
+    }
+
     const float stride = std::sin(time * 15.5F);
     const float bounce = grounded && !sliding ? std::abs(std::sin(time * 15.5F)) * height * 0.018F : 0.0F;
     const float drawHeight = sliding ? std::min(height, 50.0F) : height;
@@ -528,4 +610,3 @@ void WorldVisuals::drawRunner(sf::RenderTarget& target,
                     1.2F * scaleX, sf::Color(80, 53, 56));
     }
 }
-
