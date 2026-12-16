@@ -11,6 +11,8 @@ int main()
     InputState confirm;
     confirm.confirmPressed = true;
     game.handleInput(confirm);
+    assert(game.getState() == GameState::LevelSelect);
+    game.handleInput(confirm);
     assert(game.getState() == GameState::Playing);
     assert(game.getRunData().currentLevel == 1);
     assert(game.getRunData().lives == 3);
@@ -57,8 +59,59 @@ int main()
     assert(game.getRunData().lives == 0);
     assert(game.getState() == GameState::GameOver);
 
-    game.handleInput(confirm);
-    assert(game.getState() == GameState::Playing);
-    assert(game.getRunData().lives == 3);
+    InputState gameOverMenuClick;
+    gameOverMenuClick.mousePressed = true;
+    gameOverMenuClick.mousePosition = {940, 478};
+    game.handleInput(gameOverMenuClick);
+    assert(game.getState() == GameState::Welcome);
+
+    Game retryGame;
+    retryGame.handleInput(confirm);
+    retryGame.handleInput(confirm);
+    retryGame.notifyPlayerDamaged();
+    retryGame.notifyPlayerDamaged();
+    retryGame.notifyPlayerDamaged();
+    assert(retryGame.getState() == GameState::GameOver);
+    InputState gameOverRetryClick;
+    gameOverRetryClick.mousePressed = true;
+    gameOverRetryClick.mousePosition = {550, 478};
+    retryGame.handleInput(gameOverRetryClick);
+    assert(retryGame.getState() == GameState::Playing);
+    assert(retryGame.getRunData().lives == 3);
+
+    // The title opens level selection; a mouse click can launch any level directly.
+    Game levelSelectGame;
+    levelSelectGame.handleInput(confirm);
+    assert(levelSelectGame.getState() == GameState::LevelSelect);
+    InputState chooseThirdLevel;
+    chooseThirdLevel.mousePressed = true;
+    chooseThirdLevel.mousePosition = {1000, 350};
+    levelSelectGame.handleInput(chooseThirdLevel);
+    assert(levelSelectGame.getState() == GameState::Playing);
+    assert(levelSelectGame.getRunData().currentLevel == 3);
+
+    // Result screens keep the same buttons for exits, victory and failure.
+    Game resultFlowGame;
+    resultFlowGame.handleInput(confirm);
+    resultFlowGame.handleInput(confirm);
+    resultFlowGame.notifyLevelCompleted();
+    InputState nextLevelClick;
+    nextLevelClick.mousePressed = true;
+    nextLevelClick.mousePosition = {550, 478};
+    resultFlowGame.handleInput(nextLevelClick);
+    assert(resultFlowGame.getState() == GameState::Playing);
+    assert(resultFlowGame.getRunData().currentLevel == 2);
+
+    resultFlowGame.notifyLevelCompleted();
+    resultFlowGame.handleInput(confirm);
+    assert(resultFlowGame.getState() == GameState::Playing);
+    assert(resultFlowGame.getRunData().currentLevel == 3);
+    resultFlowGame.notifyLevelCompleted();
+    assert(resultFlowGame.getState() == GameState::Victory);
+    InputState victoryMenuClick;
+    victoryMenuClick.mousePressed = true;
+    victoryMenuClick.mousePosition = {940, 478};
+    resultFlowGame.handleInput(victoryMenuClick);
+    assert(resultFlowGame.getState() == GameState::Welcome);
     return 0;
 }

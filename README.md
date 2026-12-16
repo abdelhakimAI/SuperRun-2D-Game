@@ -185,11 +185,11 @@ ctest --test-dir build --output-on-failure
 
 The first configure downloads SFML 3.1.0. The first build can take longer than later builds. See the official [SFML CMake tutorial](https://www.sfml-dev.org/tutorials/3.1/getting-started/cmake/) if the dependency setup fails on your operating system.
 
-**Integrated game status:** the application now renders the player, platforms, coins, enemies, hazards, low obstacles, exits and three themed scrolling worlds. The Game loop connects player movement, collision events, lives, score, respawn, level progression, pause, Game Over and Victory. Automated build/tests are green on all three CI platforms. The visuals are procedural SFML shapes; custom sprite, font and sound assets have not been supplied. A manual play-through is still required to confirm feel and tune difficulty.
+**Integrated game status:** the application renders the player, platforms, coins, enemies, hazards, low obstacles, exits and three themed scrolling worlds. The French title screen opens an animated level selector, and original chiptune sound effects are synthesized by the audio manager at runtime. The visuals are procedural SFML shapes. A manual play-through is still useful for tuning game feel and difficulty.
 
 ## 7. How to play
 
-Start the game and press **Enter** at the welcome screen. The world scrolls automatically; the player stays near the left side of the viewport.
+The game opens in French. Choose **JOUER** (or press **Enter**) to open level selection. Pick a level with the mouse or left/right arrows, then click its card or press **Enter**. The world scrolls automatically; the player stays near the left side of the viewport.
 
 | Key | Action |
 |---|---|
@@ -198,9 +198,11 @@ Start the game and press **Enter** at the welcome screen. The world scrolls auto
 | `Escape` / `P` | Pause or resume |
 | `R` | Restart the current run |
 | `M` | Return to the welcome screen |
-| `Enter` | Start, continue after a level, resume, or retry after Game Over |
+| `Enter` | Open level selection, launch the chosen level, continue, resume, or retry |
+| `Left` / `Right` | Choose a level on the selection screen |
+| Mouse click | Choose a menu button or level card |
 
-Collect coins for 10 points each, stomp enemies from above, avoid spikes and gaps, and reach each level exit. The run has three shared lives across all three levels.
+Collect coins for 10 points each, stomp enemies from above, avoid spikes and gaps, and reach each level exit. The run has three shared lives across all three levels. Jump, slide, coin, stomp, damage, menu and level-clear effects are synthesized at runtime; see [asset credits](assets/ASSET_CREDITS.md).
 
 ## 8. Team responsibilities
 
@@ -264,3 +266,4 @@ The project is ready for the evaluation demonstration when:
 ---
 
 **SuperRun Team — GDD v1.0 baseline.** Keep this README and the documents in `docs/` aligned whenever the team formally approves a design or technical change.
+

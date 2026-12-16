@@ -1,5 +1,8 @@
 #include "Game.h"
 
+#include "../world/Visuals.h"
+
+#include <algorithm>
 #include <cmath>
 #include <utility>
 #include <vector>
@@ -19,8 +22,64 @@ void Game::handleInput(const InputState& input)
     switch (state_)
     {
         case GameState::Welcome:
-            if (input.confirmPressed || input.restartPressed)
-                startNewRun();
+            if (input.mousePressed && uiManager_.welcomeQuitHit(
+                    input.mousePosition, {config_.windowWidth, config_.windowHeight}))
+            {
+                audioManager_.play(SoundEffect::MenuBack);
+                quitRequested_ = true;
+            }
+            else if (input.mousePressed && uiManager_.welcomePlayHit(
+                         input.mousePosition, {config_.windowWidth, config_.windowHeight}))
+            {
+                audioManager_.play(SoundEffect::MenuSelect);
+                selectedLevel_ = 1;
+                state_ = GameState::LevelSelect;
+            }
+            else if (input.confirmPressed || input.restartPressed)
+            {
+                audioManager_.play(SoundEffect::MenuSelect);
+                selectedLevel_ = 1;
+                state_ = GameState::LevelSelect;
+            }
+            break;
+
+        case GameState::LevelSelect:
+            if (input.mousePressed)
+            {
+                const int hit = uiManager_.levelSelectHit(
+                    input.mousePosition, {config_.windowWidth, config_.windowHeight});
+                if (hit == -1)
+                {
+                    audioManager_.play(SoundEffect::MenuBack);
+                    state_ = GameState::Welcome;
+                }
+                else if (hit >= 1 && hit <= 3)
+                {
+                    audioManager_.play(SoundEffect::MenuSelect);
+                    selectedLevel_ = hit;
+                    startNewRun(selectedLevel_);
+                }
+            }
+            else if (input.cancelPressed || input.menuPressed)
+            {
+                audioManager_.play(SoundEffect::MenuBack);
+                state_ = GameState::Welcome;
+            }
+            else if (input.leftPressed || input.rightPressed)
+            {
+                const int direction = input.rightPressed ? 1 : -1;
+                const int next = std::clamp(selectedLevel_ + direction, 1, 3);
+                if (next != selectedLevel_)
+                {
+                    selectedLevel_ = next;
+                    audioManager_.play(SoundEffect::MenuSelect);
+                }
+            }
+            else if (input.confirmPressed)
+            {
+                audioManager_.play(SoundEffect::MenuSelect);
+                startNewRun(selectedLevel_);
+            }
             break;
 
         case GameState::Playing:
@@ -42,21 +101,66 @@ void Game::handleInput(const InputState& input)
             break;
 
         case GameState::LevelComplete:
-            if (input.confirmPressed)
+            if (input.mousePressed)
+            {
+                const int button = uiManager_.resultButtonAt(
+                    input.mousePosition, {config_.windowWidth, config_.windowHeight});
+                if (button == 1)
+                {
+                    audioManager_.play(SoundEffect::MenuSelect);
+                    continueToNextLevel();
+                }
+                else if (button == 2)
+                {
+                    audioManager_.play(SoundEffect::MenuBack);
+                    returnToWelcome();
+                }
+            }
+            else if (input.confirmPressed)
                 continueToNextLevel();
             else if (input.menuPressed)
                 returnToWelcome();
             break;
 
         case GameState::GameOver:
-            if (input.confirmPressed || input.restartPressed)
+            if (input.mousePressed)
+            {
+                const int button = uiManager_.resultButtonAt(
+                    input.mousePosition, {config_.windowWidth, config_.windowHeight});
+                if (button == 1)
+                {
+                    audioManager_.play(SoundEffect::MenuSelect);
+                    startNewRun();
+                }
+                else if (button == 2)
+                {
+                    audioManager_.play(SoundEffect::MenuBack);
+                    returnToWelcome();
+                }
+            }
+            else if (input.confirmPressed || input.restartPressed)
                 startNewRun();
             else if (input.menuPressed)
                 returnToWelcome();
             break;
 
         case GameState::Victory:
-            if (input.restartPressed)
+            if (input.mousePressed)
+            {
+                const int button = uiManager_.resultButtonAt(
+                    input.mousePosition, {config_.windowWidth, config_.windowHeight});
+                if (button == 1)
+                {
+                    audioManager_.play(SoundEffect::MenuSelect);
+                    startNewRun();
+                }
+                else if (button == 2)
+                {
+                    audioManager_.play(SoundEffect::MenuBack);
+                    returnToWelcome();
+                }
+            }
+            else if (input.restartPressed)
                 startNewRun();
             else if (input.confirmPressed || input.menuPressed)
                 returnToWelcome();
@@ -130,10 +234,14 @@ void Game::draw(sf::RenderTarget& target) const
     if (state_ == GameState::Playing || state_ == GameState::Paused)
     {
         levelManager_.draw(target);
-        player_.draw(target);
+        const sf::FloatRect bounds = player_.getBounds();
+        WorldVisuals::drawRunner(target, player_.getPosition(), bounds.size.x,
+                                 bounds.size.y, player_.isGrounded(),
+                                 player_.isDescending(), player_.isSliding(),
+                                 player_.isProtected());
     }
 
-    uiManager_.draw(target, runData_, state_);
+    uiManager_.draw(target, runData_, state_, selectedLevel_);
 }
 
 const RunData& Game::getRunData() const noexcept
@@ -144,6 +252,11 @@ const RunData& Game::getRunData() const noexcept
 GameState Game::getState() const noexcept
 {
     return state_;
+}
+
+bool Game::shouldQuit() const noexcept
+{
+    return quitRequested_;
 }
 
 bool Game::collectCoin(const std::string& coinId)
@@ -160,13 +273,14 @@ void Game::notifyPlayerDamaged()
     if (state_ != GameState::Playing || !runData_.loseLife())
         return;
 
-    audioManager_.play(SoundEffect::Hurt);
-
     if (runData_.isGameOver())
     {
+        audioManager_.play(SoundEffect::GameOver);
         state_ = GameState::GameOver;
         return;
     }
+
+    audioManager_.play(SoundEffect::Hurt);
 
     // Keep run-wide score/coin IDs, but reset this level's scroll and enemies.
     levelManager_.resetCurrentLevel(runData_.collectedCoinIds);
@@ -183,9 +297,10 @@ void Game::notifyLevelCompleted()
     state_ = runData_.isFinalLevel() ? GameState::Victory : GameState::LevelComplete;
 }
 
-void Game::startNewRun()
+void Game::startNewRun(int startingLevel)
 {
     runData_.resetRun();
+    runData_.currentLevel = std::clamp(startingLevel, 1, RunData::LastLevel);
     levelManager_.loadLevel(runData_.currentLevel, runData_.collectedCoinIds);
     player_.resetForLevel(levelManager_.getCurrentLevel().getSpawnPoint(), config_);
     speedController_.resetForLevel(config_);

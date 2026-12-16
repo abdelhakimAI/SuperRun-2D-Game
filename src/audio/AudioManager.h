@@ -14,7 +14,10 @@ enum class SoundEffect : std::size_t
     Coin,
     Stomp,
     Hurt,
+    GameOver,
     LevelComplete,
+    MenuSelect,
+    MenuBack,
     Count
 };
 
@@ -37,3 +40,4 @@ private:
     std::array<std::unique_ptr<sf::Sound>, EffectCount> sounds_{};
     float volume_{70.0F};
 };
+

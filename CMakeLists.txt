@@ -32,6 +32,7 @@ set(SUPERRUN_MODULE_SOURCES
     src/entities/Exit.cpp
     src/systems/CollisionManager.cpp
     src/world/Background.cpp
+    src/world/Visuals.cpp
     src/world/Level.cpp
     src/world/LevelData.cpp
     src/world/LevelManager.cpp
@@ -40,6 +41,11 @@ set(SUPERRUN_MODULE_SOURCES
 add_executable(SuperRun src/main.cpp ${SUPERRUN_MODULE_SOURCES})
 target_compile_features(SuperRun PRIVATE cxx_std_17)
 target_link_libraries(SuperRun PRIVATE SFML::Graphics SFML::Audio)
+add_custom_command(TARGET SuperRun POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_CURRENT_SOURCE_DIR}/assets ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets
+    COMMENT "Copying SuperRun assets beside the game executable"
+)
 
 if(MSVC)
     target_compile_options(SuperRun PRIVATE /W4)
@@ -102,6 +108,7 @@ if(BUILD_TESTING)
     add_executable(SuperRunLevelTests
         tests/LevelTests.cpp
         src/world/Background.cpp
+        src/world/Visuals.cpp
         src/world/Level.cpp
         src/world/LevelData.cpp
         src/world/LevelManager.cpp
@@ -137,3 +144,4 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME GameFlowTests COMMAND SuperRunGameFlowTests)
 endif()
+
