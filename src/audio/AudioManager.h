@@ -14,6 +14,7 @@ enum class SoundEffect : std::size_t
     Coin,
     Stomp,
     Hurt,
+    GameOver,
     LevelComplete,
     MenuSelect,
     MenuBack,

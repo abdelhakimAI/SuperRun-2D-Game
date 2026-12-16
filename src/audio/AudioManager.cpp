@@ -46,7 +46,7 @@ void AudioManager::loadDefaultEffects(const std::filesystem::path& directory)
     for (std::size_t effectIndex = 0; effectIndex < EffectCount; ++effectIndex)
     {
         const auto effect = static_cast<SoundEffect>(effectIndex);
-        std::array<Tone, 4> tones{};
+        std::array<Tone, 5> tones{};
         float duration = 0.28F;
         float noiseAmount = 0.0F;
         bool squareWave = false;
@@ -81,6 +81,14 @@ void AudioManager::loadDefaultEffects(const std::filesystem::path& directory)
                 duration = 0.43F;
                 noiseAmount = 0.06F;
                 squareWave = true;
+                break;
+            case SoundEffect::GameOver:
+                tones[0] = {0.00F, 0.15F, 523.25F, 523.25F, 0.28F};
+                tones[1] = {0.14F, 0.15F, 659.25F, 659.25F, 0.30F};
+                tones[2] = {0.28F, 0.17F, 783.99F, 783.99F, 0.31F};
+                tones[3] = {0.44F, 0.18F, 659.25F, 659.25F, 0.25F};
+                tones[4] = {0.61F, 0.42F, 1046.50F, 1046.50F, 0.30F};
+                duration = 1.08F;
                 break;
             case SoundEffect::LevelComplete:
                 tones[0] = {0.00F, 0.19F, 523.0F, 523.0F, 0.35F};

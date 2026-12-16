@@ -273,13 +273,14 @@ void Game::notifyPlayerDamaged()
     if (state_ != GameState::Playing || !runData_.loseLife())
         return;
 
-    audioManager_.play(SoundEffect::Hurt);
-
     if (runData_.isGameOver())
     {
+        audioManager_.play(SoundEffect::GameOver);
         state_ = GameState::GameOver;
         return;
     }
+
+    audioManager_.play(SoundEffect::Hurt);
 
     // Keep run-wide score/coin IDs, but reset this level's scroll and enemies.
     levelManager_.resetCurrentLevel(runData_.collectedCoinIds);
